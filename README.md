@@ -1,6 +1,6 @@
 # Window or Aisle
 
-A responsive, mobile-first React + TypeScript client for the sibling Spring Boot project. Built around a bespoke dark-luxury aviation design system (`tokens.css` → `base.css` → `components.css` → `layout.css` → `features.css`) with zero extra UI framework bloat.
+A responsive, mobile-first React + TypeScript client for the sibling Spring Boot project. Built around a restrained, architectural dark-editorial design system (`tokens.css` → `base.css` → `components.css` → `layout.css` → `features.css`) with zero extra UI framework bloat.
 
 ## Getting Started
 
@@ -17,34 +17,23 @@ Set `VITE_API_BASE_URL` to the backend API origin (public variable — never pla
 ## Project Structure
 
 ```text
-public/               # Favicon and static assets
+public/               # Minimal geometric favicon and static assets
 src/
 ├── app/              # Root App router, RouteGuards, ErrorBoundary
 ├── assets/           # Locally bundled editorial photography
 ├── components/       # Shared UI primitives (Button, Card, BoardingPass, Field, Icon, Feedback)
 ├── features/
 │   ├── auth/         # Auth API, useAuth hook, SVG launch splash, interrupted sign-in page
-│   ├── landing/      # Editorial landing page, filterable boarding feed preview, seat showcase
+│   ├── landing/      # Editorial landing page, departure ledger, lounge & seating split
 │   ├── profile/      # Onboarding API, validation, live preview card, ProfilePage
 │   └── travel/       # Search API, validation, TravellerCard, TravelPage console
-├── layouts/          # AppShell, frosted sticky Header, Footer
+├── layouts/          # AppShell, slim frosted Header, compact Footer
 ├── lib/              # Validated env, ApiError, HTTP/CSRF/in-memory token client, QueryClient
 ├── styles/           # Layered design tokens, base, components, layout, and feature CSS
 └── types/            # Domain TypeScript contracts
 ```
 
 The original Stitch design reference (`window_or_aisle_landing_page.html`) is retained at the repository root for comparison.
-
-## Integration
-
-The source contracts in `SecurityConfig`, `AuthController`, `CurrentUserController`, and `TravellerSearchController` define the integrations:
-
-- Google login starts at `/oauth2/authorization/google` and returns to `/login/complete` or `/login/error`.
-- Session restoration and logout bootstrap CSRF before credentialed `POST`s.
-- Business requests use an in-memory bearer token with deduplicated refresh and single retry.
-- `GET /api/v1/users/me` determines routing.
-- `PUT /api/v1/users/me/profile` accepts `name`, `age`, `gender`, `profession`, and `interests` (`bio` omitted by agreement).
-- `POST /api/v1/travellers/search` saves the itinerary and returns paginated public matches. Departures are interpreted in the displayed device time zone.
 
 ## Verification
 

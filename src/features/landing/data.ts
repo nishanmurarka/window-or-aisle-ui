@@ -1,43 +1,39 @@
-import type { IconName } from "@/components";
-
 export type SeatMood = "window" | "aisle";
 
-export interface SamplePass {
+export interface DepartureEntry {
   id: string;
   initials: string;
   tone: "crimson" | "champagne" | "slate";
   name: string;
   route: string;
-  dateTime: string;
+  departure: string;
   flight: string;
   seat: string;
   seatMood: SeatMood;
   note: string;
 }
 
-export const ROUTE_CORRIDORS = [
-  "BLR → DEL",
-  "BOM → GOI",
-  "DEL → DXB",
-  "MAA → SIN",
-  "HYD → LHR",
-  "CCU → BLR",
-  "PNQ → DEL",
-  "BOM → BLR",
+export const CORRIDORS = [
+  "BLR — DEL",
+  "BOM — GOI",
+  "DEL — DXB",
+  "MAA — SIN",
+  "HYD — LHR",
+  "CCU — BLR",
 ] as const;
 
-export const SAMPLE_PASSES: SamplePass[] = [
+export const DEPARTURE_ENTRIES: DepartureEntry[] = [
   {
     id: "ananya",
     initials: "AR",
-    tone: "crimson",
+    tone: "champagne",
     name: "Ananya Rao",
     route: "BLR → DEL",
-    dateTime: "18 Jan · 14:35",
+    departure: "18 Jan · 14:35",
     flight: "6E 214",
     seat: "14A",
     seatMood: "window",
-    note: "Flying up for a product meetup. Happy to grab filter coffee at T2 before boarding or split a cab into South Delhi.",
+    note: "Product meetup in Delhi. Open to filter coffee at T2 or splitting a South Delhi cab.",
   },
   {
     id: "rohan",
@@ -45,48 +41,40 @@ export const SAMPLE_PASSES: SamplePass[] = [
     tone: "slate",
     name: "Rohan Kulkarni",
     route: "BOM → BLR",
-    dateTime: "19 Jan · 08:15",
+    departure: "19 Jan · 08:15",
     flight: "AI 504",
     seat: "11C",
     seatMood: "aisle",
-    note: "Regular Monday morning commuter. Always up for swapping book recommendations or sharing an Indiranagar shuttle.",
+    note: "Monday commuter. Always happy to trade book picks or share an Indiranagar shuttle.",
   },
   {
     id: "meera",
     initials: "MN",
-    tone: "champagne",
+    tone: "crimson",
     name: "Meera Nair",
     route: "DEL → GOI",
-    dateTime: "20 Jan · 11:50",
+    departure: "20 Jan · 11:50",
     flight: "UK 845",
     seat: "07F",
     seatMood: "window",
-    note: "Solo workation to North Goa. Looking for fellow remote workers to co-work with near Assagao this week.",
+    note: "Workation week in North Goa. Looking for fellow remote folks near Assagao.",
   },
 ];
 
-export const ONBOARDING_STEPS: {
-  num: string;
-  title: string;
-  text: string;
-  icon: IconName;
-}[] = [
+export const PROCESS_STEPS = [
   {
     num: "01",
-    title: "Drop your route",
-    text: "Add your origin, destination, airline, and departure time—no booking reference or private PNR required.",
-    icon: "ticket",
+    title: "Add your route",
+    text: "Enter your origin, destination, airline, and departure time. No booking reference or PNR is ever requested.",
   },
   {
     num: "02",
-    title: "Spot overlapping flyers",
-    text: "Discover verified profiles travelling along the same corridor and date before you even leave for the airport.",
-    icon: "users",
+    title: "Match on overlapping flights",
+    text: "See verified fellow travellers heading along the same corridor and date before you leave for the terminal.",
   },
   {
     num: "03",
-    title: "Say hi on your terms",
-    text: "Connect for terminal coffee, lounge company, or a shared airport cab—privacy-first and calm by design.",
-    icon: "shield",
+    title: "Connect on your terms",
+    text: "Reach out for pre-boarding coffee, lounge company, or a shared airport transfer with quiet mutual opt-in.",
   },
-];
+] as const;

@@ -66,14 +66,11 @@ export function ProfilePage({ user }: { user: CurrentUser }) {
     <section className="page-section page-section--tight">
       <div className="container">
         <div className="travel-hero">
-          <span className="eyebrow">
-            <span className="eyebrow__dot" aria-hidden="true" />
-            Step 1 of 1 · Boarding profile
-          </span>
+          <span className="eyebrow">Step 1 of 1 · Profile</span>
           <h1 className="travel-hero__title">Complete your profile</h1>
-          <p className="section-subtitle" style={{ maxWidth: "56ch" }}>
-            A few quick details help fellow travellers recognize shared interests
-            before you reach the gate.
+          <p className="section-subtitle" style={{ maxWidth: "52ch" }}>
+            A few brief details help fellow travellers recognize shared interests
+            before departure.
           </p>
         </div>
 
@@ -127,7 +124,7 @@ export function ProfilePage({ user }: { user: CurrentUser }) {
                 </div>
               </div>
 
-              <div className="quick-picks" aria-label="Quick gender choices">
+              <div className="quick-picks" role="group" aria-label="Quick options">
                 {GENDER_SUGGESTIONS.map((option) => (
                   <button
                     key={option}
@@ -168,7 +165,7 @@ export function ProfilePage({ user }: { user: CurrentUser }) {
                   required
                 />
 
-                <div className="quick-picks" aria-label="Suggested interests">
+                <div className="quick-picks" role="group" aria-label="Suggested topics">
                   {SUGGESTED_INTERESTS.map((suggestion) => {
                     const selected = parsedInterests.some(
                       (item) => item.toLowerCase() === suggestion.toLowerCase(),

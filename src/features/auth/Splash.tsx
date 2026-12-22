@@ -65,16 +65,14 @@ export function Splash() {
           />
           <g className="splash__jet">
             <path
-              d="M12 0 L-10 -8 L-5 0 L-10 8 Z"
-              fill="#FAF6F1"
-              style={{ filter: "drop-shadow(0 0 10px rgba(223,191,148,0.6))" }}
+              d="M11 0 L-9 -7 L-4 0 L-9 7 Z"
+              fill="#F4F1EC"
             />
           </g>
         </svg>
 
         <div className="splash__brand">
           <span className="splash__wordmark">Window or Aisle</span>
-          <span className="splash__domain">windoworaisle.in</span>
         </div>
       </div>
     </div>

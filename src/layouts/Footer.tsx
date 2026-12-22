@@ -8,28 +8,27 @@ export function Footer({ showSectionLinks = true }: { showSectionLinks?: boolean
           <div className="site-footer__brand">
             <BrandWordmark />
             <p className="site-footer__tagline">
-              Built for calmer, friendlier transit between cities. Spot fellow flyers
-              before boarding—never share a private PNR.
+              Built for calmer, friendlier transit between cities.
             </p>
           </div>
 
           {showSectionLinks && (
             <nav className="site-footer__links" aria-label="Footer">
-              <a href="#routes" className="site-footer__link">
-                Preview routes
+              <a href="#departures" className="site-footer__link">
+                Departures
               </a>
-              <a href="#personas" className="site-footer__link">
-                Window vs Aisle
+              <a href="#seating" className="site-footer__link">
+                Seating
               </a>
-              <a href="#how-it-works" className="site-footer__link">
-                How it works
+              <a href="#process" className="site-footer__link">
+                Process
               </a>
             </nav>
           )}
         </div>
 
         <div className="site-footer__bottom">
-          <span>© {new Date().getFullYear()} Window or Aisle</span>
+          <span>© 2027 Window or Aisle</span>
           <span className="mono">BLR · DEL · BOM · GOI · DXB · SIN</span>
         </div>
       </div>

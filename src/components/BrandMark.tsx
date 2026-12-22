@@ -1,31 +1,42 @@
-export function BrandMark({ size = 20 }: { size?: number }) {
+export function BrandMark({ size = 16 }: { size?: number }) {
   return (
     <span className="brand-mark" aria-hidden="true">
-      <svg width={size} height={size} viewBox="0 0 32 32" fill="none">
-        <path
-          d="M5 22C10.5 20.2 15.8 16.5 26 9"
-          stroke="#F5E5CC"
-          strokeOpacity="0.5"
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+        <rect
+          x="5.5"
+          y="3.5"
+          width="13"
+          height="17"
+          rx="6.5"
+          stroke="currentColor"
           strokeWidth="1.4"
-          strokeDasharray="2 2.5"
-          strokeLinecap="round"
+        />
+        <line
+          x1="5.8"
+          y1="13.5"
+          x2="18.2"
+          y2="13.5"
+          stroke="currentColor"
+          strokeWidth="1.1"
+          strokeOpacity="0.65"
         />
         <path
-          d="M26.8 8.3c.6-.45 1.35-.25 1.55.35.2.6-.2 1.35-.8 1.8l-4.7 3.45 1.2 7.55c.06.4-.18.75-.54.88l-1.28.43-2.83-6.17-4.88 3.36.43 2.8-1.12.63-1.7-3.1-3.1-1.7.63-1.12 2.8.43 3.36-4.88-6.17-2.83.43-1.28c.13-.36.48-.6.88-.54l7.55 1.2 3.45-4.7c.45-.6 1.2-1 1.8-.8Z"
-          fill="#FAF6F1"
+          d="M12 13.5V19.8"
+          stroke="currentColor"
+          strokeWidth="1.0"
+          strokeOpacity="0.35"
         />
       </svg>
     </span>
   );
 }
 
-export function BrandWordmark({ showDomain = true }: { showDomain?: boolean }) {
+export function BrandWordmark() {
   return (
     <span className="brand-link">
       <BrandMark />
       <span className="brand-text">
         <span className="brand-text__name">Window or Aisle</span>
-        {showDomain && <span className="brand-text__domain">windoworaisle.in</span>}
       </span>
     </span>
   );

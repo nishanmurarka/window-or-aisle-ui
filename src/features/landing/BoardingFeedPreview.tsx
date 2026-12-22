@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { BoardingPass, Button, Icon } from "@/components";
-import { SAMPLE_PASSES, type SeatMood } from "./data";
+import { Button, Icon } from "@/components";
+import { DEPARTURE_ENTRIES, type SeatMood } from "./data";
 
 type FilterValue = "all" | SeatMood;
 
@@ -14,8 +14,8 @@ export function BoardingFeedPreview() {
   const [filter, setFilter] = useState<FilterValue>("all");
   const [wavedIds, setWavedIds] = useState<Record<string, boolean>>({});
 
-  const visiblePasses = SAMPLE_PASSES.filter(
-    (pass) => filter === "all" || pass.seatMood === filter,
+  const visibleEntries = DEPARTURE_ENTRIES.filter(
+    (entry) => filter === "all" || entry.seatMood === filter,
   );
 
   function toggleWave(id: string) {
@@ -23,33 +23,24 @@ export function BoardingFeedPreview() {
   }
 
   return (
-    <section id="routes" className="page-section page-section--band">
-      <div className="container stack-lg">
+    <section id="departures" className="page-section">
+      <div className="container stack-md">
         <div className="section-header section-header--split">
           <div className="section-header">
-            <span className="eyebrow">
-              <span className="eyebrow__dot" aria-hidden="true" />
-              Boarding feed preview
-            </span>
-            <h2 className="section-title">
-              How a match <span className="serif-accent">feels</span>
-            </h2>
-            <p className="section-subtitle">
-              Filter sample boarding passes by seat vibe and preview saying hi before
-              you reach the gate.
-            </p>
+            <span className="eyebrow">Departures</span>
+            <h2 className="section-title">Upcoming routes on the board</h2>
           </div>
 
           <div
-            className="chip-group"
+            className="tab-group"
             role="group"
-            aria-label="Filter sample travellers by seat preference"
+            aria-label="Filter travellers by seat preference"
           >
             {FILTERS.map((item) => (
               <button
                 key={item.value}
                 type="button"
-                className="chip"
+                className="tab-btn"
                 aria-pressed={filter === item.value}
                 onClick={() => setFilter(item.value)}
               >
@@ -59,62 +50,65 @@ export function BoardingFeedPreview() {
           </div>
         </div>
 
-        <div className="grid-3">
-          {visiblePasses.map((pass) => {
-            const sent = Boolean(wavedIds[pass.id]);
+        <div className="ledger">
+          <div className="ledger-head" aria-hidden="true">
+            <span>Route</span>
+            <span>Flight</span>
+            <span>Traveller</span>
+            <span style={{ textAlign: "right" }}>Connect</span>
+          </div>
+
+          {visibleEntries.map((entry) => {
+            const sent = Boolean(wavedIds[entry.id]);
             return (
-              <BoardingPass
-                key={pass.id}
-                body={
-                  <>
-                    <header className="pass-head">
-                      <div className="pass-identity">
-                        <span
-                          className={`avatar avatar--${pass.tone}`}
-                          aria-hidden="true"
-                        >
-                          {pass.initials}
-                        </span>
-                        <div className="pass-meta">
-                          <h3 className="pass-name">{pass.name}</h3>
-                          <p className="pass-route mono">
-                            {pass.route} · {pass.dateTime}
-                          </p>
-                        </div>
-                      </div>
-                      <span className={`pill pill--${pass.seatMood}`}>
-                        {pass.seatMood === "window" ? "Window" : "Aisle"}
-                      </span>
-                    </header>
-                    <p className="pass-note">{pass.note}</p>
-                  </>
-                }
-                stub={
-                  <>
-                    <span className="pass-flight mono">
-                      {pass.flight} · {pass.seat}
-                    </span>
-                    <Button
-                      variant={sent ? "wave-sent" : "secondary"}
-                      size="sm"
-                      onClick={() => toggleWave(pass.id)}
-                    >
-                      <Icon name={sent ? "check" : "wave"} size={15} />
-                      <span>{sent ? "Wave sent" : "Say hi"}</span>
-                    </Button>
-                  </>
-                }
-              />
+              <article key={entry.id} className="ledger-row">
+                <div className="ledger-meta">
+                  <div>
+                    <div className="ledger-cell__primary">{entry.route}</div>
+                    <div className="ledger-cell__secondary">{entry.departure}</div>
+                  </div>
+
+                  <div>
+                    <div className="ledger-cell__primary">
+                      {entry.flight} · {entry.seat}
+                    </div>
+                    <div className="ledger-cell__secondary">
+                      {entry.seatMood === "window" ? "Window" : "Aisle"}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="ledger-traveller">
+                  <span
+                    className={`avatar avatar--${entry.tone}`}
+                    aria-hidden="true"
+                  >
+                    {entry.initials}
+                  </span>
+                  <div className="ledger-traveller__copy">
+                    <h3 className="ledger-traveller__name">{entry.name}</h3>
+                    <p className="ledger-traveller__note">{entry.note}</p>
+                  </div>
+                </div>
+
+                <div className="ledger-action">
+                  <Button
+                    variant={sent ? "wave-sent" : "secondary"}
+                    size="sm"
+                    onClick={() => toggleWave(entry.id)}
+                  >
+                    {sent && <Icon name="check" size={14} />}
+                    <span>{sent ? "Wave sent" : "Say hi"}</span>
+                  </Button>
+                </div>
+              </article>
             );
           })}
         </div>
 
-        <p className="feed-disclaimer">
-          <Icon name="info" size={14} />
-          <span>
-            Illustrative boarding passes shown for preview. Sign in with Google to add
-            your real flight and search matching travellers.
-          </span>
+        <p className="ledger-foot">
+          Example entries shown prior to sign-in. Add your own itinerary to view live
+          matches on your route.
         </p>
       </div>
     </section>

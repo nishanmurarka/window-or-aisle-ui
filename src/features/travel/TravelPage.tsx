@@ -68,16 +68,12 @@ export function TravelPage({ name }: { name: string | null }) {
     <section className="page-section page-section--tight">
       <div className="container">
         <header className="travel-hero">
-          <span className="eyebrow">
-            <span className="eyebrow__dot" aria-hidden="true" />
-            Flight board
-          </span>
+          <span className="eyebrow">Flight board</span>
           <h1 className="travel-hero__title">
             Welcome aboard{name ? `, ${name}` : ""}
           </h1>
-          <p className="section-subtitle" style={{ maxWidth: "58ch" }}>
-            Enter your travel details below to save your itinerary and discover
-            fellow travellers on a matching journey.
+          <p className="section-subtitle" style={{ maxWidth: "54ch" }}>
+            Save your itinerary to discover fellow travellers on a matching journey.
           </p>
         </header>
 
@@ -107,7 +103,7 @@ export function TravelPage({ name }: { name: string | null }) {
               <button
                 type="button"
                 className="icon-btn swap-btn"
-                aria-label="Swap origin and destination airports"
+                aria-label="Swap airports"
                 onClick={swapAirports}
                 disabled={searchMutation.isPending}
               >

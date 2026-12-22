@@ -1,173 +1,116 @@
 import heroWindowImg from "@/assets/hero-window.jpg";
-import { ButtonLink, Card, GoogleGlyph, Icon } from "@/components";
+import { ButtonLink, GoogleGlyph, Icon } from "@/components";
 import { BoardingFeedPreview } from "./BoardingFeedPreview";
-import { ONBOARDING_STEPS, ROUTE_CORRIDORS } from "./data";
+import { CORRIDORS, PROCESS_STEPS } from "./data";
 import { SeatMoodShowcase } from "./SeatMoodShowcase";
 
 export function LandingPage({ loginUrl }: { loginUrl: string }) {
-  const repeatedCorridors = [...ROUTE_CORRIDORS, ...ROUTE_CORRIDORS];
-
   return (
     <>
       {/* Editorial Hero */}
       <section className="container">
         <div className="hero">
           <div className="hero__content">
-            <span className="eyebrow">
-              <span className="eyebrow__dot" aria-hidden="true" />
-              For flyers, layovers &amp; terminal coffees
-            </span>
+            <span className="eyebrow">Private transit network</span>
 
             <h1 className="hero__title">
-              Meet someone{" "}
-              <span className="serif-accent">worth sitting next to</span>
+              A quieter way to meet <em>fellow travellers.</em>
             </h1>
 
             <p className="hero__lead">
-              Share your upcoming flight or airport layover on windoworaisle.in to
-              spot fellow travellers heading the same way—whether you prefer quiet
-              window views or easygoing aisle chats.
+              Share your upcoming flight or layover to connect with verified flyers
+              heading the same way—whether over a terminal coffee or a shared ride
+              from arrivals.
             </p>
 
             <div className="hero__actions">
               <ButtonLink href={loginUrl} variant="ivory" size="lg">
-                <GoogleGlyph size={19} />
+                <GoogleGlyph size={17} />
                 <span>Sign in with Google</span>
               </ButtonLink>
-              <ButtonLink href="#routes" variant="secondary" size="lg">
-                <span>Preview routes</span>
-                <Icon name="arrow-right" size={16} />
-              </ButtonLink>
+              <a href="#departures" className="text-link">
+                <span>View departures</span>
+                <Icon name="arrow-right" size={14} />
+              </a>
             </div>
 
-            <ul className="hero__trust" aria-label="Privacy highlights">
-              <li className="hero__trust-item">
-                <Icon name="shield" size={14} />
-                <span>No PNR required</span>
-              </li>
-              <li className="hero__trust-item">
-                <Icon name="sparkle" size={14} />
-                <span>Mutual opt-in</span>
-              </li>
-              <li className="hero__trust-item">
-                <Icon name="clock" size={14} />
-                <span>Under 60 seconds to post</span>
-              </li>
-            </ul>
+            <div className="hero__meta">
+              <span>No PNR required</span>
+              <span>Mutual opt-in</span>
+              <span>Google verified</span>
+            </div>
           </div>
 
-          <div className="hero-portal">
-            <div className="hero-portal__inner">
+          <figure className="hero-figure">
+            <div className="hero-figure__frame">
               <img
                 src={heroWindowImg}
-                alt="Twilight view through an airplane window over a golden sea of clouds"
-                className="hero-portal__img"
-                style={{ objectPosition: "center 40%" }}
+                alt="Evening light above soft clouds framed by an aircraft window"
+                className="hero-figure__img"
               />
-              <div className="hero-portal__scrim" aria-hidden="true" />
-
-              <div className="hero-portal__top-badge">
-                <span className="telemetry-pill">FL350 · GOLDEN HOUR</span>
-                <span className="pill pill--window mono">14A</span>
-              </div>
-
-              <div className="hero-portal__card">
-                <div className="hero-portal__route">
-                  <span className="hero-portal__airport">BLR</span>
-                  <span className="hero-portal__line" aria-hidden="true">
-                    <span className="hero-portal__dashed" />
-                    <Icon name="plane" size={15} />
-                    <span className="hero-portal__dashed" />
-                  </span>
-                  <span className="hero-portal__airport">DEL</span>
-                </div>
-                <div className="hero-portal__caption">
-                  <span>Quiet window views · Filter coffee at T2</span>
-                  <span className="mono" style={{ color: "var(--champagne-300)" }}>
-                    Sample route
-                  </span>
-                </div>
-              </div>
             </div>
-          </div>
+            <figcaption className="hero-figure__caption">
+              <strong>BLR — DEL</strong>
+              <span>FL350 · Evening corridor</span>
+            </figcaption>
+          </figure>
         </div>
       </section>
 
-      {/* Ambient Corridor Ticker */}
-      <div className="corridor-strip" aria-label="Popular travel corridors">
-        <div className="corridor-strip__track">
-          {repeatedCorridors.map((corridor, idx) => (
-            <span key={`${corridor}-${idx}`} className="corridor-item">
-              <strong>{corridor}</strong>
-              <span className="corridor-sep" aria-hidden="true">
-                ✦
+      {/* Static Hub Corridor Index */}
+      <div className="corridor-bar" aria-label="Featured travel corridors">
+        <div className="container corridor-bar__inner">
+          <span className="corridor-bar__label">Active corridors</span>
+          <div className="corridor-bar__list">
+            {CORRIDORS.map((route) => (
+              <span key={route} className="corridor-bar__item">
+                {route}
               </span>
-            </span>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* Filterable Boarding Pass Preview */}
+      {/* Departures Ledger */}
       <BoardingFeedPreview />
 
-      {/* Window vs Aisle + Lounge Banner */}
+      {/* Lounge Photo + Window/Aisle Selector */}
       <SeatMoodShowcase />
 
-      {/* Three Steps */}
-      <section id="how-it-works" className="page-section page-section--tight">
-        <div className="container stack-lg">
+      {/* Hairline Process Strip */}
+      <section id="process" className="page-section page-section--rule">
+        <div className="container stack-md">
           <div className="section-header">
-            <h2 className="section-title">
-              Three steps from <span className="serif-accent">gate to hello</span>
-            </h2>
-            <p className="section-subtitle">
-              Designed to stay quiet, respectful, and fast when you are packing for a
-              flight.
-            </p>
+            <span className="eyebrow">Process</span>
+            <h2 className="section-title">From gate to introduction</h2>
           </div>
 
-          <div className="grid-3">
-            {ONBOARDING_STEPS.map((step) => (
-              <Card key={step.num} interactive className="step-card">
-                <header className="step-card__head">
-                  <span className="step-card__num" aria-hidden="true">
-                    {step.num}
-                  </span>
-                  <span className="step-card__icon" aria-hidden="true">
-                    <Icon name={step.icon} size={19} />
-                  </span>
-                </header>
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  <h3 className="step-card__title">{step.title}</h3>
-                  <p className="step-card__text">{step.text}</p>
-                </div>
-              </Card>
+          <div className="process-grid">
+            {PROCESS_STEPS.map((step) => (
+              <article key={step.num} className="process-item">
+                <span className="process-item__num">{step.num}</span>
+                <h3 className="process-item__title">{step.title}</h3>
+                <p className="process-item__text">{step.text}</p>
+              </article>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Bottom CTA Banner */}
-      <section className="page-section">
-        <div className="container">
-          <div className="cta-banner">
-            <div className="cta-banner__copy">
-              <span className="preview-label">Ready for departure</span>
-              <h2 className="cta-banner__title">
-                Flying soon? Put your trip on the{" "}
-                <span className="serif-accent">board.</span>
-              </h2>
-              <p className="section-subtitle">
-                Join fellow travellers across Indian and international routes on
-                windoworaisle.in.
-              </p>
-            </div>
-            <div className="cta-banner__actions">
-              <ButtonLink href={loginUrl} variant="primary" size="lg">
-                <Icon name="takeoff" size={17} />
-                <span>List your next flight</span>
-              </ButtonLink>
-            </div>
+      {/* Closing Band */}
+      <section className="container">
+        <div className="closing-band">
+          <div className="closing-band__copy">
+            <h2 className="closing-band__title">Flying soon? Put your trip on the board.</h2>
+            <p className="section-subtitle">
+              Domestic and international routes, built for calm and considered travel.
+            </p>
+          </div>
+          <div>
+            <ButtonLink href={loginUrl} variant="primary" size="lg">
+              <span>List your flight</span>
+              <Icon name="arrow-right" size={15} />
+            </ButtonLink>
           </div>
         </div>
       </section>

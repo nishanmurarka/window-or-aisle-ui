@@ -1,35 +1,34 @@
 import { useState } from "react";
 import cabinLoungeImg from "@/assets/cabin-lounge.jpg";
-import { Icon } from "@/components";
 import type { SeatMood } from "./data";
 
-function CabinRowDiagram({ active }: { active: SeatMood }) {
+function CabinStrip({ active }: { active: SeatMood }) {
   const leftSeats = ["A", "B", "C"];
   const rightSeats = ["D", "E", "F"];
 
-  function seatClass(letter: string) {
+  function cellClass(letter: string) {
     if (active === "window" && (letter === "A" || letter === "F")) {
-      return "seat-box seat-box--window";
+      return "seat-cell seat-cell--window";
     }
     if (active === "aisle" && (letter === "C" || letter === "D")) {
-      return "seat-box seat-box--aisle";
+      return "seat-cell seat-cell--aisle";
     }
-    return "seat-box";
+    return "seat-cell";
   }
 
   return (
-    <div className="cabin-row" aria-hidden="true">
-      <div className="cabin-row__bank">
+    <div className="cabin-strip" aria-hidden="true">
+      <div className="cabin-strip__bank">
         {leftSeats.map((letter) => (
-          <span key={letter} className={seatClass(letter)}>
+          <span key={letter} className={cellClass(letter)}>
             {letter}
           </span>
         ))}
       </div>
-      <span className="cabin-row__aisle">Aisle</span>
-      <div className="cabin-row__bank">
+      <span className="cabin-strip__gap">Aisle</span>
+      <div className="cabin-strip__bank">
         {rightSeats.map((letter) => (
-          <span key={letter} className={seatClass(letter)}>
+          <span key={letter} className={cellClass(letter)}>
             {letter}
           </span>
         ))}
@@ -42,89 +41,64 @@ export function SeatMoodShowcase() {
   const [selected, setSelected] = useState<SeatMood>("window");
 
   return (
-    <section id="personas" className="page-section">
-      <div className="container stack-lg">
-        <div className="section-header">
-          <h2 className="section-title">
-            Pick your seat <span className="serif-accent">energy</span>
-          </h2>
-          <p className="section-subtitle">
-            Your seat choice already says a lot about how you travel. Use it as a
-            low-pressure icebreaker before you even board.
-          </p>
-        </div>
-
-        <div className="persona-grid">
-          <button
-            type="button"
-            className="persona-card persona-card--window"
-            aria-pressed={selected === "window"}
-            onClick={() => setSelected("window")}
-          >
-            <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-              <div className="persona-card__top">
-                <span className="persona-card__icon" aria-hidden="true">
-                  <Icon name="cloud" size={22} />
-                </span>
-                <span className="pill pill--window mono">SEATS A / F</span>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <h3 className="persona-card__title">Team Window</h3>
-                <p className="persona-card__desc">
-                  You like headphones on in the air, twilight light for reading, and
-                  one unhurried pre-boarding coffee at the gate.
-                </p>
-              </div>
-              <CabinRowDiagram active="window" />
-            </div>
-            <span className="persona-card__foot">
-              Best for: quiet gate chats &amp; shared airport cabs
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className="persona-card persona-card--aisle"
-            aria-pressed={selected === "aisle"}
-            onClick={() => setSelected("aisle")}
-          >
-            <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-              <div className="persona-card__top">
-                <span className="persona-card__icon" aria-hidden="true">
-                  <Icon name="forum" size={22} />
-                </span>
-                <span className="pill pill--aisle mono">SEATS C / D</span>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <h3 className="persona-card__title">Team Aisle</h3>
-                <p className="persona-card__desc">
-                  You stretch your legs, love spontaneous terminal conversations, and
-                  never say no to a layover meal with a fellow flyer.
-                </p>
-              </div>
-              <CabinRowDiagram active="aisle" />
-            </div>
-            <span className="persona-card__foot">
-              Best for: layover lunches &amp; co-working meetups
-            </span>
-          </button>
-        </div>
-
-        <figure className="editorial-banner">
-          <img
-            src={cabinLoungeImg}
-            alt="Quiet modern airport lounge illuminated by warm brass lighting at twilight overlooking runway lights"
-            className="editorial-banner__img"
-            loading="lazy"
-          />
-          <div className="editorial-banner__overlay" aria-hidden="true" />
-          <figcaption className="editorial-banner__content">
-            <span className="preview-label">Between gates</span>
-            <p className="editorial-banner__quote">
+    <section id="seating" className="page-section page-section--rule">
+      <div className="container">
+        <div className="split-band">
+          <figure className="split-band__media">
+            <img
+              src={cabinLoungeImg}
+              alt="Modern dark airport lounge at twilight with warm brass cove lighting overlooking runway lights"
+              className="split-band__img"
+            />
+            <div className="split-band__scrim" aria-hidden="true" />
+            <figcaption className="split-band__caption">
               “The best hours of a journey often start before the boarding call.”
-            </p>
-          </figcaption>
-        </figure>
+            </figcaption>
+          </figure>
+
+          <div className="split-band__panel">
+            <div className="section-header">
+              <span className="eyebrow">Seating preference</span>
+              <h2 className="section-title">Window or aisle</h2>
+            </div>
+
+            <div className="seat-options">
+              <button
+                type="button"
+                className="seat-option"
+                aria-pressed={selected === "window"}
+                onClick={() => setSelected("window")}
+              >
+                <div className="seat-option__head">
+                  <span className="seat-option__title">Window</span>
+                  <span className="seat-option__code">Seats A / F</span>
+                </div>
+                <p className="seat-option__desc">
+                  Headphones on at altitude, dusk light for reading, and one calm
+                  coffee at the gate before boarding.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                className="seat-option"
+                aria-pressed={selected === "aisle"}
+                onClick={() => setSelected("aisle")}
+              >
+                <div className="seat-option__head">
+                  <span className="seat-option__title">Aisle</span>
+                  <span className="seat-option__code">Seats C / D</span>
+                </div>
+                <p className="seat-option__desc">
+                  Easy movement, spontaneous terminal conversations, and unhurried
+                  layover meals with fellow flyers.
+                </p>
+              </button>
+            </div>
+
+            <CabinStrip active={selected} />
+          </div>
+        </div>
       </div>
     </section>
   );

@@ -10,9 +10,9 @@ interface HeaderProps {
 }
 
 const LANDING_LINKS = [
-  { href: "#routes", label: "Preview routes" },
-  { href: "#personas", label: "Window vs Aisle" },
-  { href: "#how-it-works", label: "How it works" },
+  { href: "#departures", label: "Departures" },
+  { href: "#seating", label: "Seating" },
+  { href: "#process", label: "Process" },
 ];
 
 export function Header({
@@ -26,7 +26,11 @@ export function Header({
   return (
     <header className="site-header">
       <div className="container site-header__inner">
-        <Link to="/" aria-label="Window or Aisle home" onClick={() => setMenuOpen(false)}>
+        <Link
+          to="/"
+          aria-label="Window or Aisle home"
+          onClick={() => setMenuOpen(false)}
+        >
           <BrandWordmark />
         </Link>
 
@@ -48,19 +52,18 @@ export function Header({
               loading={signingOut}
               onClick={onSignOut}
             >
-              {!signingOut && <Icon name="logout" size={15} />}
+              {!signingOut && <Icon name="logout" size={14} />}
               <span>Sign out</span>
             </Button>
           ) : (
             <>
               <ButtonLink
                 href={loginUrl}
-                variant="primary"
+                variant="secondary"
                 size="sm"
                 className="desktop-only"
               >
-                <Icon name="takeoff" size={15} />
-                <span>Add your flight</span>
+                <span>Add flight</span>
               </ButtonLink>
               <button
                 type="button"
@@ -69,7 +72,7 @@ export function Header({
                 aria-expanded={menuOpen}
                 onClick={() => setMenuOpen((prev) => !prev)}
               >
-                <Icon name={menuOpen ? "close" : "menu"} size={19} />
+                <Icon name={menuOpen ? "close" : "menu"} size={18} />
               </button>
             </>
           )}
@@ -98,8 +101,7 @@ export function Header({
                   fullWidth
                   onClick={() => setMenuOpen(false)}
                 >
-                  <Icon name="takeoff" size={16} />
-                  <span>Add your flight</span>
+                  <span>Add flight</span>
                 </ButtonLink>
               </div>
             </nav>

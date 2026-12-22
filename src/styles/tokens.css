@@ -1,72 +1,65 @@
 :root {
   color-scheme: dark;
 
-  /* ── Surface & Canvas Palette (Obsidian & Smoked Glass) ── */
-  --bg-canvas: #09090c;
-  --bg-canvas-elevated: #0e0e13;
-  --surface-0: #0d0d12;
-  --surface-1: #121218;
-  --surface-2: #17171f;
-  --surface-3: #1e1e28;
-  --surface-glass: rgba(14, 14, 19, 0.72);
-  --surface-glass-strong: rgba(10, 10, 14, 0.86);
+  /* ── Architectural Charcoal Palette ── */
+  --bg-canvas: #0a0a0c;
+  --bg-subtle: #0e0e11;
+  --surface-1: #111114;
+  --surface-2: #16161b;
+  --surface-3: #1c1c22;
+  --surface-glass: rgba(10, 10, 12, 0.84);
+  --surface-glass-strong: rgba(10, 10, 12, 0.96);
 
-  /* ── Hairlines & Borders ── */
-  --border-subtle: rgba(255, 255, 255, 0.065);
-  --border-default: rgba(255, 255, 255, 0.11);
-  --border-strong: rgba(255, 255, 255, 0.18);
-  --border-highlight: rgba(255, 255, 255, 0.075);
+  /* ── Precision Hairlines ── */
+  --border-subtle: rgba(255, 255, 255, 0.075);
+  --border-default: rgba(255, 255, 255, 0.13);
+  --border-strong: rgba(255, 255, 255, 0.24);
 
-  /* ── Typography Colors (Warm Ivory Scale) ── */
-  --ink-primary: #f5f1ec;
-  --ink-secondary: #bbb7c2;
-  --ink-muted: #918c9b;
-  --ink-subtle: #6f6a79;
-  --ink-inverse: #111115;
+  /* ── Ink Scale (Warm Alabaster) ── */
+  --ink-primary: #f4f1ec;
+  --ink-secondary: #b1adb5;
+  --ink-muted: #84808a;
+  --ink-subtle: #66626c;
+  --ink-inverse: #0d0d10;
 
-  /* ── Brand & Luxury Accents ── */
-  --crimson-500: #d63245;
-  --crimson-600: #c02234;
-  --crimson-700: #991827;
-  --crimson-900: #3d0f17;
-  --crimson-tint: rgba(192, 34, 52, 0.16);
-  --crimson-border: rgba(214, 50, 69, 0.42);
-  --crimson-glow: rgba(192, 34, 52, 0.28);
+  /* ── Restrained Luxury Accents ── */
+  --bordeaux-500: #b22637;
+  --bordeaux-600: #991f2e;
+  --bordeaux-700: #7e1925;
+  --bordeaux-tint: rgba(178, 38, 55, 0.14);
+  --bordeaux-border: rgba(178, 38, 55, 0.42);
 
-  --champagne-300: #f0dfc4;
-  --champagne-400: #dfbf94;
-  --champagne-500: #c9a574;
-  --champagne-tint: rgba(223, 191, 148, 0.1);
-  --champagne-border: rgba(223, 191, 148, 0.28);
+  --champagne-300: #e5d2b3;
+  --champagne-400: #c9ad82;
+  --champagne-500: #b09265;
+  --champagne-tint: rgba(201, 173, 130, 0.09);
+  --champagne-border: rgba(201, 173, 130, 0.32);
 
-  --aisle-400: #a8bdd8;
-  --aisle-tint: rgba(168, 189, 216, 0.1);
-  --aisle-border: rgba(168, 189, 216, 0.28);
+  --slate-400: #9cb0c8;
+  --slate-tint: rgba(156, 176, 200, 0.09);
+  --slate-border: rgba(156, 176, 200, 0.32);
 
-  --error-bg: rgba(153, 24, 39, 0.18);
-  --error-border: rgba(242, 139, 152, 0.36);
-  --error-ink: #f8b4bc;
+  --error-bg: rgba(153, 31, 46, 0.14);
+  --error-border: rgba(235, 130, 143, 0.38);
+  --error-ink: #f4b2ba;
 
-  --success-bg: rgba(54, 152, 114, 0.14);
-  --success-border: rgba(94, 204, 160, 0.3);
-  --success-ink: #9ae2c3;
-
-  /* ── Typography Families ── */
+  /* ── Typography ── */
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
   --font-mono: "Red Hat Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* ── Type Scale ── */
+  /* ── Refined Compact Type Scale ── */
+  --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 0.96875rem;
-  --text-lg: 1.0625rem;
-  --text-xl: 1.25rem;
-  --text-2xl: clamp(1.5rem, 3vw, 1.95rem);
-  --text-3xl: clamp(1.85rem, 4vw, 2.65rem);
-  --text-display: clamp(2.15rem, 5.2vw, 4.1rem);
+  --text-sm: 0.84375rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1rem;
+  --text-xl: 1.15rem;
+  --text-2xl: clamp(1.4rem, 2.5vw, 1.8rem);
+  --text-3xl: clamp(1.75rem, 3.3vw, 2.45rem);
+  --text-display: clamp(2.35rem, 4.6vw, 3.85rem);
 
-  /* ── Spacing Scale ── */
+  /* ── Tight Editorial Spacing ── */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -76,43 +69,28 @@
   --space-8: 32px;
   --space-10: 40px;
   --space-12: 48px;
+  --space-14: 56px;
   --space-16: 64px;
-  --space-20: 80px;
-  --space-24: 96px;
 
-  /* ── Radii ── */
-  --radius-xs: 6px;
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --radius-xl: 26px;
+  /* ── Crisp Architectural Radii ── */
+  --radius-none: 0px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
   --radius-pill: 9999px;
 
-  /* ── Elevation & Specular Shadows ── */
-  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28), inset 0 1px 0 var(--border-highlight);
-  --shadow-md:
-    0 12px 34px rgba(0, 0, 0, 0.42),
-    0 2px 6px rgba(0, 0, 0, 0.25),
-    inset 0 1px 0 var(--border-highlight);
-  --shadow-lg:
-    0 28px 70px rgba(0, 0, 0, 0.56),
-    0 4px 16px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.09);
-  --shadow-crimson:
-    0 10px 28px -6px rgba(192, 34, 52, 0.48),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  --shadow-ivory:
-    0 10px 28px -8px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  /* ── Subtle Elevation ── */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.38);
 
   /* ── Motion ── */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-fast: 150ms;
   --dur-base: 240ms;
   --dur-slow: 420ms;
 
-  /* ── Layout Constants ── */
-  --container-max: 1200px;
-  --header-height: 68px;
+  /* ── Shell Constants ── */
+  --container-max: 1180px;
+  --header-height: 60px;
 }
