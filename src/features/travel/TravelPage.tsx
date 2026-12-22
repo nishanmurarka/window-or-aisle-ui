@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { TripFormValues } from "@/types/travel";
 import {
   Button,
@@ -10,8 +10,10 @@ import {
   Problem,
   TravellerSkeletonGrid,
 } from "@/components";
+import { queryKeys } from "@/lib/query-client";
 import { searchTravellers } from "./api";
 import { TravellerCard } from "./TravellerCard";
+import type { SavedSessionTrip } from "./TripsPage";
 import { isFutureDeparture, isTripValid, toSearchPayload } from "./validation";
 
 const INITIAL_TRIP: TripFormValues = {
@@ -22,13 +24,44 @@ const INITIAL_TRIP: TripFormValues = {
   flightNumber: "",
 };
 
-export function TravelPage({ name }: { name: string | null }) {
+export function TravelPage({
+  userId,
+  name,
+}: {
+  userId: string;
+  name: string | null;
+}) {
+  const queryClient = useQueryClient();
   const [trip, setTrip] = useState<TripFormValues>(INITIAL_TRIP);
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   const searchMutation = useMutation({
     mutationFn: ({ page, values }: { page: number; values: TripFormValues }) =>
       searchTravellers(page, toSearchPayload(values)),
+    onSuccess: (_data, variables) => {
+      const payload = toSearchPayload(variables.values);
+      const entry: SavedSessionTrip = {
+        ...payload,
+        searchedAt: new Date().toISOString(),
+      };
+      const existing =
+        queryClient.getQueryData<SavedSessionTrip[]>(
+          queryKeys.sessionTrips(userId),
+        ) ?? [];
+      const deduped = existing.filter(
+        (item) =>
+          !(
+            item.originAirport === entry.originAirport &&
+            item.destinationAirport === entry.destinationAirport &&
+            item.airlineCode === entry.airlineCode &&
+            item.departureAt === entry.departureAt
+          ),
+      );
+      queryClient.setQueryData<SavedSessionTrip[]>(
+        queryKeys.sessionTrips(userId),
+        [entry, ...deduped],
+      );
+    },
   });
 
   const future = isFutureDeparture(trip.departureAt);

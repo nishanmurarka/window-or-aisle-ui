@@ -1,4 +1,9 @@
-import { useId, type InputHTMLAttributes } from "react";
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+} from "react";
 import { Icon, type IconName } from "./Icon";
 
 export interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -48,6 +53,64 @@ export function Field({
           className={inputClasses.join(" ")}
           {...inputProps}
         />
+      </div>
+      {hint && (
+        <span id={hintId} className="field__hint">
+          {hint}
+        </span>
+      )}
+      {error && (
+        <span id={errorId} className="field__error">
+          {error}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export interface SelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement> {
+  label: string;
+  hint?: string;
+  error?: string;
+  children: ReactNode;
+}
+
+export function SelectField({
+  label,
+  hint,
+  error,
+  id,
+  className,
+  children,
+  ...selectProps
+}: SelectFieldProps) {
+  const generatedId = useId();
+  const fieldId = id ?? generatedId;
+  const hintId = hint ? `${fieldId}-hint` : undefined;
+  const errorId = error ? `${fieldId}-error` : undefined;
+  const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
+
+  const selectClasses = ["field__input", "field__select"];
+  if (className) selectClasses.push(className);
+
+  return (
+    <div className="field">
+      <label className="field__label" htmlFor={fieldId}>
+        {label}
+      </label>
+      <div className="field__control">
+        <select
+          id={fieldId}
+          aria-describedby={describedBy}
+          aria-invalid={error ? true : undefined}
+          className={selectClasses.join(" ")}
+          {...selectProps}
+        >
+          {children}
+        </select>
+        <span className="field__chevron" aria-hidden="true">
+          <Icon name="chevron-down" size={16} />
+        </span>
       </div>
       {hint && (
         <span id={hintId} className="field__hint">

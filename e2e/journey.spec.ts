@@ -57,7 +57,7 @@ test("mobile onboarding, failed save, search, session loss and logout", async ({
   await expect(page).toHaveURL(/complete-profile$/);
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Alex");
   await page.getByLabel("Age", { exact: true }).fill("25");
-  await page.getByLabel("Gender").fill("Male");
+  await page.getByLabel("Gender").selectOption("Male");
   await page.getByLabel("Occupation").fill("Engineer");
   await page.getByLabel("Interests").fill("Travel, Music");
   await page.getByRole("button", { name: "Save profile" }).click();

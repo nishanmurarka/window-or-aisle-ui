@@ -3,6 +3,10 @@ export interface CurrentUser {
   name: string | null;
   profileCompleted: boolean;
   missingFields: string[];
+  age?: number | null;
+  gender?: string | null;
+  profession?: string | null;
+  interests?: string[] | null;
 }
 
 export interface CsrfTokenResponse {

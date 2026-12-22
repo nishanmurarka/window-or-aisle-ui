@@ -461,6 +461,30 @@
   cursor: not-allowed;
 }
 
+.field__select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  cursor: pointer;
+}
+
+.field__select option {
+  background: var(--surface-1);
+  color: var(--ink-primary);
+}
+
+.field__chevron {
+  position: absolute;
+  right: 13px;
+  color: var(--ink-muted);
+  pointer-events: none;
+  display: inline-flex;
+}
+
+.field__control:focus-within .field__chevron {
+  color: var(--champagne-400);
+}
+
 .field__hint {
   font-size: var(--text-xs);
   color: var(--ink-muted);
@@ -487,6 +511,18 @@
   background: var(--error-bg);
   border: 1px solid var(--error-border);
   color: var(--error-ink);
+}
+
+.alert--info {
+  background: var(--champagne-tint);
+  border: 1px solid var(--champagne-border);
+  color: var(--champagne-300);
+}
+
+.alert--success {
+  background: rgba(54, 152, 114, 0.12);
+  border: 1px solid rgba(94, 204, 160, 0.32);
+  color: #9ae2c3;
 }
 
 /* ── Spinner & Skeleton ── */

@@ -5,16 +5,26 @@ import { Splash } from "@/features/auth/Splash";
 import { useAuth } from "@/features/auth/useAuth";
 import { AppShell } from "@/layouts/AppShell";
 import { googleLoginUrl } from "@/lib/env";
-import { CompleteProfileRoute, HomeRoute, TravelRoute } from "./RouteGuards";
+import {
+  ChatsRoute,
+  CompleteProfileRoute,
+  HomeRoute,
+  ProfileEditRoute,
+  TravelRoute,
+  TripsRoute,
+} from "./RouteGuards";
 
 export function App() {
   const auth = useAuth();
+  const isAuthenticated = Boolean(auth.user);
+  const hasCompletedProfile = Boolean(auth.user?.profileCompleted);
 
   return (
     <>
       <Splash />
       <AppShell
-        isAuthenticated={Boolean(auth.user)}
+        isAuthenticated={isAuthenticated}
+        hasCompletedProfile={hasCompletedProfile}
         loginUrl={googleLoginUrl}
         onSignOut={auth.signOut}
         signingOut={auth.signingOut}
@@ -62,6 +72,24 @@ export function App() {
                     path="/travel"
                     element={
                       <TravelRoute user={auth.user} loginUrl={googleLoginUrl} />
+                    }
+                  />
+                  <Route
+                    path="/trips"
+                    element={<TripsRoute user={auth.user} />}
+                  />
+                  <Route
+                    path="/chats"
+                    element={<ChatsRoute user={auth.user} />}
+                  />
+                  <Route
+                    path="/profile"
+                    element={
+                      <ProfileEditRoute
+                        user={auth.user}
+                        onSignOut={auth.signOut}
+                        signingOut={auth.signingOut}
+                      />
                     }
                   />
                   <Route path="*" element={<Navigate replace to="/" />} />

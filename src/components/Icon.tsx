@@ -21,7 +21,9 @@ export type IconName =
   | "clock"
   | "check"
   | "info"
-  | "logout";
+  | "logout"
+  | "compass"
+  | "chevron-down";
 
 interface IconProps {
   name: IconName;
@@ -215,6 +217,19 @@ export function Icon({ name, size = 18, className }: IconProps) {
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
           <polyline points="16 17 21 12 16 7" />
           <line x1="21" y1="12" x2="9" y2="12" />
+        </svg>
+      );
+    case "compass":
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="9.5" />
+          <polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8" />
+        </svg>
+      );
+    case "chevron-down":
+      return (
+        <svg {...common}>
+          <path d="m6 9 6 6 6-6" />
         </svg>
       );
   }
