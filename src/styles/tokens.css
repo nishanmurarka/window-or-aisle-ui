@@ -1,0 +1,118 @@
+:root {
+  color-scheme: dark;
+
+  /* ── Surface & Canvas Palette (Obsidian & Smoked Glass) ── */
+  --bg-canvas: #09090c;
+  --bg-canvas-elevated: #0e0e13;
+  --surface-0: #0d0d12;
+  --surface-1: #121218;
+  --surface-2: #17171f;
+  --surface-3: #1e1e28;
+  --surface-glass: rgba(14, 14, 19, 0.72);
+  --surface-glass-strong: rgba(10, 10, 14, 0.86);
+
+  /* ── Hairlines & Borders ── */
+  --border-subtle: rgba(255, 255, 255, 0.065);
+  --border-default: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --border-highlight: rgba(255, 255, 255, 0.075);
+
+  /* ── Typography Colors (Warm Ivory Scale) ── */
+  --ink-primary: #f5f1ec;
+  --ink-secondary: #bbb7c2;
+  --ink-muted: #918c9b;
+  --ink-subtle: #6f6a79;
+  --ink-inverse: #111115;
+
+  /* ── Brand & Luxury Accents ── */
+  --crimson-500: #d63245;
+  --crimson-600: #c02234;
+  --crimson-700: #991827;
+  --crimson-900: #3d0f17;
+  --crimson-tint: rgba(192, 34, 52, 0.16);
+  --crimson-border: rgba(214, 50, 69, 0.42);
+  --crimson-glow: rgba(192, 34, 52, 0.28);
+
+  --champagne-300: #f0dfc4;
+  --champagne-400: #dfbf94;
+  --champagne-500: #c9a574;
+  --champagne-tint: rgba(223, 191, 148, 0.1);
+  --champagne-border: rgba(223, 191, 148, 0.28);
+
+  --aisle-400: #a8bdd8;
+  --aisle-tint: rgba(168, 189, 216, 0.1);
+  --aisle-border: rgba(168, 189, 216, 0.28);
+
+  --error-bg: rgba(153, 24, 39, 0.18);
+  --error-border: rgba(242, 139, 152, 0.36);
+  --error-ink: #f8b4bc;
+
+  --success-bg: rgba(54, 152, 114, 0.14);
+  --success-border: rgba(94, 204, 160, 0.3);
+  --success-ink: #9ae2c3;
+
+  /* ── Typography Families ── */
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-mono: "Red Hat Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* ── Type Scale ── */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.96875rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.25rem;
+  --text-2xl: clamp(1.5rem, 3vw, 1.95rem);
+  --text-3xl: clamp(1.85rem, 4vw, 2.65rem);
+  --text-display: clamp(2.15rem, 5.2vw, 4.1rem);
+
+  /* ── Spacing Scale ── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+
+  /* ── Radii ── */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
+  --radius-pill: 9999px;
+
+  /* ── Elevation & Specular Shadows ── */
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28), inset 0 1px 0 var(--border-highlight);
+  --shadow-md:
+    0 12px 34px rgba(0, 0, 0, 0.42),
+    0 2px 6px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 var(--border-highlight);
+  --shadow-lg:
+    0 28px 70px rgba(0, 0, 0, 0.56),
+    0 4px 16px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --shadow-crimson:
+    0 10px 28px -6px rgba(192, 34, 52, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --shadow-ivory:
+    0 10px 28px -8px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+  /* ── Motion ── */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 150ms;
+  --dur-base: 240ms;
+  --dur-slow: 420ms;
+
+  /* ── Layout Constants ── */
+  --container-max: 1200px;
+  --header-height: 68px;
+}
