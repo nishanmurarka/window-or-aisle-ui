@@ -379,6 +379,14 @@
   color: #d6e2ef;
 }
 
+.avatar--photo {
+  width: 46px;
+  height: 46px;
+  object-fit: cover;
+  padding: 0;
+  border: 1px solid var(--border-default);
+}
+
 /* ── Form Controls ── */
 .field {
   display: flex;

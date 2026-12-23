@@ -6,17 +6,37 @@ export interface Airport {
   countryCode: string;
 }
 
+export type VerificationStatus =
+  | "UNVERIFIED"
+  | "PENDING"
+  | "VERIFIED"
+  | "REJECTED";
+
 export interface Traveller {
   userId: string;
   name: string;
   profession: string;
-  interests: string[];
+  verificationStatus: VerificationStatus;
+  age?: number | null;
+  gender?: string | null;
+  pictureUrl?: string | null;
+  interests?: string[] | null;
 }
 
-export interface TravellerSearchResults {
+export interface TravellerDiscoveryResponse {
   travellers: Traveller[];
-  page: number;
+  limit: number;
   hasNext: boolean;
+  nextCursor: string | null;
+}
+
+export interface TravellerDiscoveryParams {
+  flightNumber: string;
+  departureDate: string;
+  originAirport: string;
+  destinationAirport: string;
+  limit?: number;
+  afterUserId?: string;
 }
 
 export type FlightSearchMode = "route" | "flight";
@@ -66,6 +86,7 @@ export interface FlightOption {
   displayAirlineCode: string;
   airlineName?: string;
   flightNumber: string;
+  departureDate?: string;
   departureAt: string;
   departureTimeLabel: string;
   departureTimeAMPM?: string;

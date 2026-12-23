@@ -5,6 +5,7 @@ import type {
   FlightOption,
   FlightSearchFormValues,
   FlightSearchMode,
+  Traveller,
 } from "@/types/travel";
 import {
   AirportAutocomplete,
@@ -18,12 +19,13 @@ import {
 } from "@/components";
 import { queryKeys } from "@/lib/query-client";
 import { formatAirportDisplay } from "./airportSearch";
-import { searchFlights, searchTravellers } from "./api";
+import { discoverTravellers, searchFlights } from "./api";
 import { FlightResultsList } from "./FlightResultsList";
 import { TravellerCard } from "./TravellerCard";
 import type { SavedSessionTrip } from "./TripsPage";
 import { useAirports } from "./useAirports";
 import {
+  flightToDiscoveryParams,
   flightToTripPayload,
   getTodayIsoDate,
   isFlightSearchFormValid,
@@ -62,6 +64,12 @@ export function TravelPage({
     null,
   );
   const [showCodeshares, setShowCodeshares] = useState(false);
+  const [discoveredTravellers, setDiscoveredTravellers] = useState<Traveller[]>(
+    [],
+  );
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMoreTravellers, setHasMoreTravellers] = useState(false);
+  const [hasSearchedTravellers, setHasSearchedTravellers] = useState(false);
   const today = getTodayIsoDate();
 
   const flightsMutation = useMutation({
@@ -79,31 +87,53 @@ export function TravelPage({
   });
 
   const travellersMutation = useMutation({
-    mutationFn: ({ page, flight }: { page: number; flight: FlightOption }) =>
-      searchTravellers(page, flightToTripPayload(flight)),
-    onSuccess: (_data, variables) => {
-      const payload = flightToTripPayload(variables.flight);
-      const entry: SavedSessionTrip = {
-        ...payload,
-        searchedAt: new Date().toISOString(),
-      };
-      const existing =
-        queryClient.getQueryData<SavedSessionTrip[]>(
+    mutationFn: ({
+      flight,
+      afterUserId,
+    }: {
+      flight: FlightOption;
+      afterUserId?: string;
+    }) =>
+      discoverTravellers(
+        flightToDiscoveryParams(flight, form.departureDate, afterUserId),
+      ),
+    onSuccess: (data, variables) => {
+      setHasSearchedTravellers(true);
+      setHasMoreTravellers(Boolean(data.hasNext && data.nextCursor));
+      setNextCursor(data.nextCursor ?? null);
+      setDiscoveredTravellers((prev) => {
+        if (!variables.afterUserId) {
+          return data.travellers;
+        }
+        const seen = new Set(prev.map((item) => item.userId));
+        const appended = data.travellers.filter((item) => !seen.has(item.userId));
+        return [...prev, ...appended];
+      });
+
+      if (!variables.afterUserId) {
+        const payload = flightToTripPayload(variables.flight);
+        const entry: SavedSessionTrip = {
+          ...payload,
+          searchedAt: new Date().toISOString(),
+        };
+        const existing =
+          queryClient.getQueryData<SavedSessionTrip[]>(
+            queryKeys.sessionTrips(userId),
+          ) ?? [];
+        const deduped = existing.filter(
+          (item) =>
+            !(
+              item.originAirport === entry.originAirport &&
+              item.destinationAirport === entry.destinationAirport &&
+              item.airlineCode === entry.airlineCode &&
+              item.departureAt === entry.departureAt
+            ),
+        );
+        queryClient.setQueryData<SavedSessionTrip[]>(
           queryKeys.sessionTrips(userId),
-        ) ?? [];
-      const deduped = existing.filter(
-        (item) =>
-          !(
-            item.originAirport === entry.originAirport &&
-            item.destinationAirport === entry.destinationAirport &&
-            item.airlineCode === entry.airlineCode &&
-            item.departureAt === entry.departureAt
-          ),
-      );
-      queryClient.setQueryData<SavedSessionTrip[]>(
-        queryKeys.sessionTrips(userId),
-        [entry, ...deduped],
-      );
+          [entry, ...deduped],
+        );
+      }
     },
   });
 
@@ -121,11 +151,19 @@ export function TravelPage({
   const visibleFlights = showCodeshares ? allFlights : operatingFlights;
   const header = flightsMutation.data?.header;
 
+  function clearTravellerResults() {
+    setDiscoveredTravellers([]);
+    setNextCursor(null);
+    setHasMoreTravellers(false);
+    setHasSearchedTravellers(false);
+    travellersMutation.reset();
+  }
+
   function resetResults() {
     setSelectedFlight(null);
     setShowCodeshares(false);
     flightsMutation.reset();
-    travellersMutation.reset();
+    clearTravellerResults();
   }
 
   function switchMode(nextMode: FlightSearchMode) {
@@ -187,26 +225,32 @@ export function TravelPage({
     event.preventDefault();
     if (!formValid || flightsMutation.isPending) return;
     setSelectedFlight(null);
-    travellersMutation.reset();
+    clearTravellerResults();
     flightsMutation.mutate(form);
   }
 
   function handleSelectFlight(flight: FlightOption) {
     setSelectedFlight(flight);
-    travellersMutation.reset();
+    clearTravellerResults();
   }
 
   function handleToggleCodeshares(nextShowAll: boolean) {
     setShowCodeshares(nextShowAll);
     if (!nextShowAll && selectedFlight?.isCodeshare) {
       setSelectedFlight(null);
-      travellersMutation.reset();
+      clearTravellerResults();
     }
   }
 
-  function runTravellerSearch(page: number) {
+  function runTravellerSearch(afterUserId?: string) {
     if (!selectedFlight || travellersMutation.isPending) return;
-    travellersMutation.mutate({ page, flight: selectedFlight });
+    if (!afterUserId) {
+      setDiscoveredTravellers([]);
+      setNextCursor(null);
+      setHasMoreTravellers(false);
+      setHasSearchedTravellers(false);
+    }
+    travellersMutation.mutate({ flight: selectedFlight, afterUserId });
   }
 
   const routePreview =
@@ -510,7 +554,7 @@ export function TravelPage({
                     size="lg"
                     disabled={!selectedFlight}
                     loading={travellersMutation.isPending}
-                    onClick={() => runTravellerSearch(0)}
+                    onClick={() => runTravellerSearch()}
                   >
                     {!travellersMutation.isPending && (
                       <Icon name="users" size={16} />
@@ -534,7 +578,7 @@ export function TravelPage({
           </div>
         )}
 
-        {travellersMutation.isPending && (
+        {travellersMutation.isPending && discoveredTravellers.length === 0 && (
           <section className="results-section" aria-live="polite">
             <h2 style={{ fontSize: "var(--text-2xl)" }}>
               Searching fellow travellers…
@@ -543,23 +587,23 @@ export function TravelPage({
           </section>
         )}
 
-        {travellersMutation.data && !travellersMutation.isPending && (
+        {hasSearchedTravellers && (
           <section className="results-section" aria-live="polite">
             <div className="results-header">
               <h2 style={{ fontSize: "var(--text-2xl)" }}>Fellow travellers</h2>
               <span className="pill pill--window mono">
-                {travellersMutation.data.travellers.length} on this page
+                {discoveredTravellers.length} shown
               </span>
             </div>
 
-            {travellersMutation.data.travellers.length === 0 ? (
+            {discoveredTravellers.length === 0 ? (
               <EmptyState
                 title="No matching travellers yet."
-                description="Your itinerary is saved. As more flyers select this flight, they'll appear right here."
+                description="No visible travellers are listed on this flight right now. Check back closer to departure."
               />
             ) : (
               <div className="grid-3">
-                {travellersMutation.data.travellers.map((traveller, index) => (
+                {discoveredTravellers.map((traveller, index) => (
                   <TravellerCard
                     key={traveller.userId}
                     traveller={traveller}
@@ -569,38 +613,16 @@ export function TravelPage({
               </div>
             )}
 
-            {(travellersMutation.data.page > 0 ||
-              travellersMutation.data.hasNext) && (
-              <div className="pagination">
-                <div>
-                  {travellersMutation.data.page > 0 && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() =>
-                        runTravellerSearch(travellersMutation.data.page - 1)
-                      }
-                    >
-                      Previous page
-                    </Button>
-                  )}
-                </div>
-                <span className="pagination__status">
-                  Page {travellersMutation.data.page + 1}
-                </span>
-                <div>
-                  {travellersMutation.data.hasNext && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() =>
-                        runTravellerSearch(travellersMutation.data.page + 1)
-                      }
-                    >
-                      Next page
-                    </Button>
-                  )}
-                </div>
+            {hasMoreTravellers && nextCursor && (
+              <div className="pagination" style={{ justifyContent: "center" }}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={travellersMutation.isPending}
+                  onClick={() => runTravellerSearch(nextCursor)}
+                >
+                  {travellersMutation.isPending ? "Loading…" : "Load more"}
+                </Button>
               </div>
             )}
           </section>

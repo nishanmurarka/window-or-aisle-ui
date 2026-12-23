@@ -2,12 +2,15 @@ import type {
   Airport,
   FlightSearchParams,
   FlightSearchResult,
-  TravellerSearchResults,
-  TripSearchPayload,
+  TravellerDiscoveryParams,
+  TravellerDiscoveryResponse,
 } from "@/types/travel";
 import { authenticatedRequest, rawRequest } from "@/lib/http";
 import { parseFlightSearchResponse } from "./flightParser";
-import { buildFlightSearchQuery } from "./validation";
+import {
+  buildFlightSearchQuery,
+  buildTravellerDiscoveryQuery,
+} from "./validation";
 
 export const AIRPORTS_STALE_TIME_MS = 24 * 60 * 60 * 1000;
 
@@ -26,20 +29,26 @@ export async function searchFlights(
 ): Promise<FlightSearchResult> {
   const query = buildFlightSearchQuery(params);
   const raw = await authenticatedRequest<unknown>(`/flights/search?${query}`, "GET");
-  return parseFlightSearchResponse(
+  const parsed = parseFlightSearchResponse(
     raw,
     params.mode === "route" ? params.originAirport : "",
     params.mode === "route" ? params.destinationAirport : "",
   );
+  return {
+    ...parsed,
+    flights: parsed.flights.map((flight) => ({
+      ...flight,
+      departureDate: params.departureDate,
+    })),
+  };
 }
 
-export function searchTravellers(
-  page: number,
-  payload: TripSearchPayload,
-): Promise<TravellerSearchResults> {
-  return authenticatedRequest<TravellerSearchResults>(
-    `/travellers/search?page=${page}`,
-    "POST",
-    payload,
+export function discoverTravellers(
+  params: TravellerDiscoveryParams,
+): Promise<TravellerDiscoveryResponse> {
+  const query = buildTravellerDiscoveryQuery(params);
+  return authenticatedRequest<TravellerDiscoveryResponse>(
+    `/travellers?${query}`,
+    "GET",
   );
 }

@@ -21,8 +21,7 @@ export function TripsPage({ userId }: { userId: string }) {
           <span className="eyebrow">Itineraries</span>
           <h1 className="travel-hero__title">My Trips</h1>
           <p className="section-subtitle" style={{ maxWidth: "56ch" }}>
-            Routes you search on Explore are saved to your account. Trips searched
-            in this browser session appear below.
+            Flights you checked on Explore during this browser session appear below.
           </p>
         </header>
 
@@ -58,7 +57,7 @@ export function TripsPage({ userId }: { userId: string }) {
                 }
                 stub={
                   <>
-                    <span className="pass-flight mono">SAVED</span>
+                    <span className="pass-flight mono">CHECKED</span>
                     <Link to="/" className="text-link" style={{ minHeight: 0 }}>
                       <span>Search again</span>
                       <Icon name="arrow-right" size={13} />

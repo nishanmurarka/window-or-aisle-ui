@@ -40,10 +40,11 @@ vi.mock("./api", async () => {
     ...actual,
     fetchAirports: () => fetchAirportsMock(),
     searchFlights: vi.fn().mockResolvedValue({ flights: [] }),
-    searchTravellers: vi.fn().mockResolvedValue({
+    discoverTravellers: vi.fn().mockResolvedValue({
       travellers: [],
-      page: 0,
+      limit: 50,
       hasNext: false,
+      nextCursor: null,
     }),
   };
 });

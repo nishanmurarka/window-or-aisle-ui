@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { parseFlightSearchResponse } from "./flightParser";
 import {
   buildFlightSearchQuery,
+  buildTravellerDiscoveryQuery,
+  flightToDiscoveryParams,
   flightToTripPayload,
+  formatCanonicalFlightNumber,
   isFlightSearchFormValid,
   isValidDepartureDate,
   toFlightSearchParams,
@@ -109,6 +112,43 @@ describe("travel validation", () => {
       flightNumber: "930",
       departureAt: "2026-12-24T21:30:00.000Z",
     });
+  });
+
+  it("formats canonical flight numbers and GET /travellers query parameters", () => {
+    expect(formatCanonicalFlightNumber("6E", "930")).toBe("6E930");
+    expect(formatCanonicalFlightNumber("AI", "AI9533")).toBe("AI9533");
+
+    const params = flightToDiscoveryParams(
+      {
+        id: "6E-930-1",
+        originAirport: "DEL",
+        destinationAirport: "CCU",
+        airlineCode: "6E",
+        displayAirlineCode: "6E",
+        flightNumber: "930",
+        departureDate: "2026-12-25",
+        departureAt: "2026-12-24T21:30:00.000Z",
+        departureTimeLabel: "03:00",
+        arrivesNextDay: false,
+        isCodeshare: false,
+        codeshareLabels: [],
+      },
+      "2026-12-24",
+    );
+
+    expect(buildTravellerDiscoveryQuery(params)).toBe(
+      "flightNumber=6E930&departureDate=2026-12-25&originAirport=DEL&destinationAirport=CCU",
+    );
+
+    expect(
+      buildTravellerDiscoveryQuery({
+        ...params,
+        limit: 20,
+        afterUserId: "11111111-1111-1111-1111-111111111111",
+      }),
+    ).toBe(
+      "flightNumber=6E930&departureDate=2026-12-25&originAirport=DEL&destinationAirport=CCU&limit=20&afterUserId=11111111-1111-1111-1111-111111111111",
+    );
   });
 });
 

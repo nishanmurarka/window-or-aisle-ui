@@ -2,6 +2,7 @@ import type {
   FlightOption,
   FlightSearchFormValues,
   FlightSearchParams,
+  TravellerDiscoveryParams,
   TripSearchPayload,
 } from "@/types/travel";
 
@@ -94,6 +95,50 @@ export function buildFlightSearchQuery(params: FlightSearchParams): string {
     query.set("airlineCode", params.airlineCode);
     query.set("flightNumber", params.flightNumber);
     query.set("departureDate", params.departureDate);
+  }
+  return query.toString();
+}
+
+export function formatCanonicalFlightNumber(
+  airlineCode: string,
+  flightNumber: string,
+): string {
+  const code = airlineCode.trim().toUpperCase();
+  const num = flightNumber.trim().toUpperCase();
+  if (!num) return code;
+  return num.startsWith(code) ? num : `${code}${num}`;
+}
+
+export function flightToDiscoveryParams(
+  flight: FlightOption,
+  fallbackDepartureDate: string,
+  afterUserId?: string,
+): TravellerDiscoveryParams {
+  return {
+    flightNumber: formatCanonicalFlightNumber(
+      flight.airlineCode,
+      flight.flightNumber,
+    ),
+    departureDate: flight.departureDate || fallbackDepartureDate,
+    originAirport: flight.originAirport,
+    destinationAirport: flight.destinationAirport,
+    ...(afterUserId ? { afterUserId } : {}),
+  };
+}
+
+export function buildTravellerDiscoveryQuery(
+  params: TravellerDiscoveryParams,
+): string {
+  const query = new URLSearchParams();
+  query.set("flightNumber", params.flightNumber);
+  query.set("departureDate", params.departureDate);
+  query.set("originAirport", params.originAirport);
+  query.set("destinationAirport", params.destinationAirport);
+  if (params.limit != null) {
+    query.set("limit", String(params.limit));
+  }
+  if (params.afterUserId) {
+    query.set("afterUserId", params.afterUserId);
   }
   return query.toString();
 }

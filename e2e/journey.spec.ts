@@ -186,16 +186,24 @@ test("mobile onboarding, failed save, airport autocomplete, flight lookup, selec
           },
         });
       }
-      case "/api/v1/travellers/search":
+      case "/api/v1/travellers": {
+        expect(route.request().method()).toBe("GET");
+        expect(route.request().headers().authorization).toBe(
+          "Bearer test-token",
+        );
         if (expired) return reply(401, {});
-        expect(route.request().postDataJSON()).toEqual({
-          originAirport: "DEL",
-          destinationAirport: "CCU",
-          airlineCode: "6E",
-          flightNumber: "930",
-          departureAt: "2099-12-24T21:30:00.000Z",
+        const query = parsedUrl.searchParams;
+        expect(query.get("flightNumber")).toBe("6E930");
+        expect(query.get("departureDate")).toBe("2099-12-25");
+        expect(query.get("originAirport")).toBe("DEL");
+        expect(query.get("destinationAirport")).toBe("CCU");
+        return reply(200, {
+          travellers: [],
+          limit: 50,
+          hasNext: false,
+          nextCursor: null,
         });
-        return reply(200, { page: 0, travellers: [], hasNext: false });
+      }
       case "/api/v1/auth/logout":
         signedIn = false;
         return route.fulfill({ status: 204 });
