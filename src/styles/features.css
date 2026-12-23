@@ -848,7 +848,7 @@
 @media (min-width: 820px) {
   .explore-grid-route {
     grid-template-columns:
-      minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1.15fr);
+      minmax(0, 1.18fr) auto minmax(0, 1.18fr) minmax(0, 0.92fr);
     gap: var(--space-3);
   }
 }

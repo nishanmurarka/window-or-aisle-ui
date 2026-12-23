@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type {
+  Airport,
   FlightOption,
   FlightSearchFormValues,
   FlightSearchMode,
 } from "@/types/travel";
 import {
+  AirportAutocomplete,
   Button,
   Card,
   EmptyState,
@@ -15,10 +17,12 @@ import {
   TravellerSkeletonGrid,
 } from "@/components";
 import { queryKeys } from "@/lib/query-client";
+import { formatAirportDisplay } from "./airportSearch";
 import { searchFlights, searchTravellers } from "./api";
 import { FlightResultsList } from "./FlightResultsList";
 import { TravellerCard } from "./TravellerCard";
 import type { SavedSessionTrip } from "./TripsPage";
+import { useAirports } from "./useAirports";
 import {
   flightToTripPayload,
   getTodayIsoDate,
@@ -44,7 +48,16 @@ export function TravelPage({
   name: string | null;
 }) {
   const queryClient = useQueryClient();
+  const airportsQuery = useAirports();
+  const airports = airportsQuery.data ?? [];
+
   const [form, setForm] = useState<FlightSearchFormValues>(INITIAL_FORM);
+  const [originQuery, setOriginQuery] = useState("");
+  const [originAirport, setOriginAirport] = useState<Airport | null>(null);
+  const [destinationQuery, setDestinationQuery] = useState("");
+  const [destinationAirport, setDestinationAirport] = useState<Airport | null>(
+    null,
+  );
   const [selectedFlight, setSelectedFlight] = useState<FlightOption | null>(
     null,
   );
@@ -131,7 +144,37 @@ export function TravelPage({
     resetResults();
   }
 
+  function handleSelectOrigin(airport: Airport) {
+    setOriginAirport(airport);
+    setOriginQuery(formatAirportDisplay(airport));
+    setForm((prev) => ({ ...prev, originAirport: airport.iataCode }));
+    resetResults();
+  }
+
+  function handleClearOrigin() {
+    setOriginAirport(null);
+    setForm((prev) => ({ ...prev, originAirport: "" }));
+    resetResults();
+  }
+
+  function handleSelectDestination(airport: Airport) {
+    setDestinationAirport(airport);
+    setDestinationQuery(formatAirportDisplay(airport));
+    setForm((prev) => ({ ...prev, destinationAirport: airport.iataCode }));
+    resetResults();
+  }
+
+  function handleClearDestination() {
+    setDestinationAirport(null);
+    setForm((prev) => ({ ...prev, destinationAirport: "" }));
+    resetResults();
+  }
+
   function swapAirports() {
+    setOriginAirport(destinationAirport);
+    setDestinationAirport(originAirport);
+    setOriginQuery(destinationQuery);
+    setDestinationQuery(originQuery);
     setForm((prev) => ({
       ...prev,
       originAirport: prev.destinationAirport,
@@ -215,16 +258,22 @@ export function TravelPage({
 
             {form.mode === "route" ? (
               <div className="explore-grid-route">
-                <Field
-                  label="Origin airport (IATA)"
+                <AirportAutocomplete
+                  label="Origin airport"
                   icon="takeoff"
-                  mono
-                  value={form.originAirport}
-                  onChange={(e) => updateField("originAirport", e.target.value)}
-                  placeholder="DEL"
-                  maxLength={3}
-                  required
+                  placeholder="City, airport or IATA"
+                  inputValue={originQuery}
+                  selectedAirport={originAirport}
+                  airports={airports}
+                  isLoading={airportsQuery.isPending}
+                  isError={airportsQuery.isError}
+                  onRetry={() => void airportsQuery.refetch()}
+                  excludeIataCode={destinationAirport?.iataCode}
                   disabled={flightsMutation.isPending}
+                  required
+                  onInputChange={setOriginQuery}
+                  onSelect={handleSelectOrigin}
+                  onClearSelection={handleClearOrigin}
                 />
 
                 <button
@@ -237,18 +286,22 @@ export function TravelPage({
                   <Icon name="swap" size={17} />
                 </button>
 
-                <Field
-                  label="Destination airport (IATA)"
+                <AirportAutocomplete
+                  label="Destination airport"
                   icon="landing"
-                  mono
-                  value={form.destinationAirport}
-                  onChange={(e) =>
-                    updateField("destinationAirport", e.target.value)
-                  }
-                  placeholder="CCU"
-                  maxLength={3}
-                  required
+                  placeholder="City, airport or IATA"
+                  inputValue={destinationQuery}
+                  selectedAirport={destinationAirport}
+                  airports={airports}
+                  isLoading={airportsQuery.isPending}
+                  isError={airportsQuery.isError}
+                  onRetry={() => void airportsQuery.refetch()}
+                  excludeIataCode={originAirport?.iataCode}
                   disabled={flightsMutation.isPending}
+                  required
+                  onInputChange={setDestinationQuery}
+                  onSelect={handleSelectDestination}
+                  onClearSelection={handleClearDestination}
                 />
 
                 <Field

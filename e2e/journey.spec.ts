@@ -1,13 +1,14 @@
 import { test, expect } from "@playwright/test";
 
-test("mobile onboarding, failed save, flight lookup, selection, search, session loss and logout", async ({
+test("mobile onboarding, failed save, airport autocomplete, flight lookup, selection, search, session loss and logout", async ({
   page,
 }) => {
   let signedIn = true,
     complete = false,
     failSave = true,
     expired = false,
-    failRefresh = false;
+    failRefresh = false,
+    airportsFetchCount = 0;
 
   await page.route("**/api/v1/**", async (route) => {
     const parsedUrl = new URL(route.request().url());
@@ -16,6 +17,40 @@ test("mobile onboarding, failed save, flight lookup, selection, search, session 
       route.fulfill({ status, json });
 
     switch (path) {
+      case "/api/v1/airports":
+        airportsFetchCount += 1;
+        // Public endpoint: must not leak bearer authorization
+        expect(route.request().headers().authorization).toBeUndefined();
+        return route.fulfill({
+          status: 200,
+          headers: {
+            "Cache-Control": "public, max-age=86400",
+            ETag: '"test-etag-v1"',
+          },
+          json: [
+            {
+              id: 1,
+              iataCode: "DEL",
+              name: "Indira Gandhi International Airport",
+              city: "Delhi",
+              countryCode: "IN",
+            },
+            {
+              id: 2,
+              iataCode: "CCU",
+              name: "Netaji Subhas Chandra Bose Intl Airport",
+              city: "Kolkata",
+              countryCode: "IN",
+            },
+            {
+              id: 3,
+              iataCode: "BLR",
+              name: "Kempegowda International Airport",
+              city: "Bengaluru",
+              countryCode: "IN",
+            },
+          ],
+        });
       case "/api/v1/auth/csrf":
         return reply(200, { headerName: "X-XSRF-TOKEN", token: "test-csrf" });
       case "/api/v1/auth/refresh":
@@ -183,12 +218,16 @@ test("mobile onboarding, failed save, flight lookup, selection, search, session 
     page.getByRole("heading", { name: "Welcome aboard, Alex" }),
   ).toBeVisible();
 
-  // Route search returns 2 operating flights + 1 codeshare
+  // Route search using client-side autocomplete (zero extra API calls when typing)
   await expect(
     page.getByRole("button", { name: "Search flights" }),
   ).toBeDisabled();
-  await page.getByLabel("Origin airport").fill("del");
-  await page.getByLabel("Destination airport").fill("ccu");
+  await page.getByRole("combobox", { name: "Origin airport" }).fill("de");
+  await page.getByRole("option", { name: /DEL/ }).click();
+  await page.getByRole("combobox", { name: "Destination airport" }).fill("calcutta");
+  await page.getByRole("option", { name: /CCU/ }).click();
+  expect(airportsFetchCount).toBe(1);
+
   await page.getByLabel("Departure date").fill("2099-12-25");
   await page.getByRole("button", { name: "Search flights" }).click();
 

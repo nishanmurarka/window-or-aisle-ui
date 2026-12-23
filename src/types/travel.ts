@@ -1,3 +1,11 @@
+export interface Airport {
+  id: number;
+  iataCode: string;
+  name: string;
+  city: string;
+  countryCode: string;
+}
+
 export interface Traveller {
   userId: string;
   name: string;

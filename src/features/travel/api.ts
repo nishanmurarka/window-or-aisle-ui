@@ -1,12 +1,25 @@
 import type {
+  Airport,
   FlightSearchParams,
   FlightSearchResult,
   TravellerSearchResults,
   TripSearchPayload,
 } from "@/types/travel";
-import { authenticatedRequest } from "@/lib/http";
+import { authenticatedRequest, rawRequest } from "@/lib/http";
 import { parseFlightSearchResponse } from "./flightParser";
 import { buildFlightSearchQuery } from "./validation";
+
+export const AIRPORTS_STALE_TIME_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Fetches the public airport directory while letting the browser honor
+ * `Cache-Control: public, max-age=86400` and ETag conditional revalidation.
+ */
+export function fetchAirports(): Promise<Airport[]> {
+  return rawRequest<Airport[]>("/airports", {
+    cache: "default",
+  });
+}
 
 export async function searchFlights(
   params: FlightSearchParams,
