@@ -1,42 +1,323 @@
 import { describe, expect, it } from "vitest";
-import { isFutureDeparture, isTripValid, toSearchPayload } from "./validation";
+import { parseFlightSearchResponse } from "./flightParser";
+import {
+  buildFlightSearchQuery,
+  flightToTripPayload,
+  isFlightSearchFormValid,
+  isValidDepartureDate,
+  toFlightSearchParams,
+} from "./validation";
 
 describe("travel validation", () => {
-  const now = new Date("2026-01-01T00:00:00Z").getTime();
+  const today = "2026-12-23";
 
-  it("checks future departure timestamps", () => {
-    expect(isFutureDeparture("", now)).toBe(false);
-    expect(isFutureDeparture("2025-12-31T10:00:00Z", now)).toBe(false);
-    expect(isFutureDeparture("2026-01-02T10:00:00Z", now)).toBe(true);
+  it("validates departure dates against today", () => {
+    expect(isValidDepartureDate("", today)).toBe(false);
+    expect(isValidDepartureDate("2026-12-22", today)).toBe(false);
+    expect(isValidDepartureDate("2026-12-23", today)).toBe(true);
+    expect(isValidDepartureDate("2026-12-25", today)).toBe(true);
   });
 
-  it("validates IATA codes, distinct airports, airline code, and date", () => {
-    const validTrip = {
-      originAirport: "BLR",
-      destinationAirport: "DEL",
-      airlineCode: "6E",
-      flightNumber: "214",
-      departureAt: "2026-05-13T11:00",
+  it("validates route search mode requiring distinct airports and date", () => {
+    const base = {
+      mode: "route" as const,
+      originAirport: "DEL",
+      destinationAirport: "CCU",
+      airlineCode: "",
+      flightNumber: "",
+      departureDate: "2026-12-25",
     };
 
-    expect(isTripValid(validTrip, now)).toBe(true);
+    expect(isFlightSearchFormValid(base, today)).toBe(true);
     expect(
-      isTripValid({ ...validTrip, destinationAirport: "BLR" }, now),
+      isFlightSearchFormValid({ ...base, destinationAirport: "DEL" }, today),
     ).toBe(false);
-    expect(isTripValid({ ...validTrip, originAirport: "BL" }, now)).toBe(false);
-    expect(isTripValid({ ...validTrip, airlineCode: "6" }, now)).toBe(false);
+    expect(isFlightSearchFormValid({ ...base, departureDate: "" }, today)).toBe(
+      false,
+    );
   });
 
-  it("converts form values to ISO payload and omits blank flight number", () => {
-    const payload = toSearchPayload({
-      originAirport: "BLR",
-      destinationAirport: "DEL",
+  it("validates flight number search mode requiring code, number, and date", () => {
+    const base = {
+      mode: "flight" as const,
+      originAirport: "",
+      destinationAirport: "",
+      airlineCode: "AI",
+      flightNumber: "9533",
+      departureDate: "2026-12-25",
+    };
+
+    expect(isFlightSearchFormValid(base, today)).toBe(true);
+    expect(isFlightSearchFormValid({ ...base, flightNumber: "" }, today)).toBe(
+      false,
+    );
+    expect(isFlightSearchFormValid({ ...base, airlineCode: "A" }, today)).toBe(
+      false,
+    );
+    expect(isFlightSearchFormValid({ ...base, departureDate: "" }, today)).toBe(
+      false,
+    );
+  });
+
+  it("builds exact flight search query strings matching the API contract", () => {
+    expect(
+      buildFlightSearchQuery(
+        toFlightSearchParams({
+          mode: "flight",
+          originAirport: "",
+          destinationAirport: "",
+          airlineCode: "AI",
+          flightNumber: "9533",
+          departureDate: "2026-12-25",
+        }),
+      ),
+    ).toBe("airlineCode=AI&flightNumber=9533&departureDate=2026-12-25");
+
+    expect(
+      buildFlightSearchQuery(
+        toFlightSearchParams({
+          mode: "route",
+          originAirport: "BLR",
+          destinationAirport: "CCU",
+          airlineCode: "",
+          flightNumber: "",
+          departureDate: "2026-12-25",
+        }),
+      ),
+    ).toBe("originAirport=BLR&destinationAirport=CCU&departureDate=2026-12-25");
+  });
+
+  it("converts a selected FlightOption into a TripSearchPayload", () => {
+    const payload = flightToTripPayload({
+      id: "6E-930-1",
+      originAirport: "DEL",
+      destinationAirport: "CCU",
       airlineCode: "6E",
-      flightNumber: "",
-      departureAt: "2026-05-13T11:00:00Z",
+      displayAirlineCode: "6E",
+      flightNumber: "930",
+      departureAt: "2026-12-24T21:30:00.000Z",
+      departureTimeLabel: "03:00",
+      arrivesNextDay: false,
+      isCodeshare: false,
+      codeshareLabels: [],
     });
 
-    expect(payload.flightNumber).toBeUndefined();
-    expect(payload.departureAt).toBe("2026-05-13T11:00:00.000Z");
+    expect(payload).toEqual({
+      originAirport: "DEL",
+      destinationAirport: "CCU",
+      airlineCode: "6E",
+      flightNumber: "930",
+      departureAt: "2026-12-24T21:30:00.000Z",
+    });
+  });
+});
+
+describe("parseFlightSearchResponse", () => {
+  it("parses header airports, operating flights, codeshare grouping, BZ*, and overnight rollover", () => {
+    const result = parseFlightSearchResponse({
+      data: {
+        header: {
+          date: "25-Dec-2026",
+          title:
+            "(DEL) Delhi Indira Gandhi International Airport - (CCU) Kolkata Netaji Subhas Chandra Bose Intl Airport",
+          departureAirport: {
+            fs: "DEL",
+            iata: "DEL",
+            city: "Delhi",
+            name: "Delhi Indira Gandhi International Airport",
+            timeZoneRegionName: "Asia/Kolkata",
+          },
+          arrivalAirport: {
+            fs: "CCU",
+            iata: "CCU",
+            city: "Kolkata",
+            name: "Kolkata Netaji Subhas Chandra Bose Intl Airport",
+            timeZoneRegionName: "Asia/Kolkata",
+          },
+        },
+        flights: [
+          {
+            sortTime: "2026-12-24T21:30:00.000Z",
+            departureTime: { timeAMPM: "3:00AM", time24: "03:00" },
+            arrivalTime: { timeAMPM: "5:10AM", time24: "05:10" },
+            carrier: { fs: "6E", name: "IndiGo", flightNumber: "930" },
+            operatedBy: null,
+            url: "/flight-tracker/6E/930?year=2026&month=12&date=25&flightId=1426851177",
+          },
+          {
+            sortTime: "2026-12-24T21:30:00.000Z",
+            departureTime: { timeAMPM: "3:00AM", time24: "03:00" },
+            arrivalTime: { timeAMPM: "5:10AM", time24: "05:10" },
+            carrier: { fs: "AA", name: "American Airlines", flightNumber: "9177" },
+            operatedBy: "Operated by IndiGo 930",
+            url: "/flight-tracker/AA/9177?year=2026&month=12&date=25&flightId=1426851177",
+            isCodeshare: true,
+          },
+          {
+            sortTime: "2026-12-25T00:55:00.000Z",
+            departureTime: { timeAMPM: "6:25AM", time24: "06:25" },
+            arrivalTime: { timeAMPM: "8:35AM", time24: "08:35" },
+            carrier: { fs: "BZ*", name: "Blue Dart Aviation", flightNumber: "102" },
+            operatedBy: null,
+            url: "/flight-tracker/BZ*/102?year=2026&month=12&date=25&flightId=1426869281",
+          },
+          {
+            sortTime: "2026-12-25T16:45:00.000Z",
+            departureTime: { timeAMPM: "10:15PM", time24: "22:15" },
+            arrivalTime: { timeAMPM: "12:25AM", time24: "00:25" },
+            carrier: { fs: "6E", name: "IndiGo", flightNumber: "389" },
+            operatedBy: null,
+            url: "/flight-tracker/6E/389?year=2026&month=12&date=25&flightId=1426849540",
+          },
+        ],
+      },
+    });
+
+    expect(result.header).toMatchObject({
+      date: "25-Dec-2026",
+      originAirport: "DEL",
+      originCity: "Delhi",
+      destinationAirport: "CCU",
+      destinationCity: "Kolkata",
+    });
+
+    expect(result.flights).toHaveLength(4);
+
+    // Operating IndiGo 930 collects its codeshare partner
+    expect(result.flights[0]).toMatchObject({
+      originAirport: "DEL",
+      destinationAirport: "CCU",
+      airlineCode: "6E",
+      airlineName: "IndiGo",
+      flightNumber: "930",
+      flightId: "1426851177",
+      departureTimeLabel: "03:00",
+      arrivalTimeLabel: "05:10",
+      arrivesNextDay: false,
+      durationLabel: "2h 10m",
+      isCodeshare: false,
+      codeshareLabels: ["AA 9177"],
+    });
+
+    // Codeshare row preserved with unique ID
+    expect(result.flights[1].isCodeshare).toBe(true);
+    expect(result.flights[1].operatedBy).toBe("Operated by IndiGo 930");
+    expect(result.flights[1].id).not.toBe(result.flights[0].id);
+
+    // BZ* sanitized for traveller search payload while preserving display code
+    expect(result.flights[2]).toMatchObject({
+      displayAirlineCode: "BZ*",
+      airlineCode: "BZ",
+      flightNumber: "102",
+    });
+
+    // Midnight rollover handled accurately
+    expect(result.flights[3]).toMatchObject({
+      departureTimeLabel: "22:15",
+      arrivalTimeLabel: "00:25",
+      arrivesNextDay: true,
+      durationLabel: "2h 10m",
+    });
+  });
+
+  it("unwraps double-nested { source, data: { data } } FLIGHT_ROUTE_OPTIONS", () => {
+    const result = parseFlightSearchResponse({
+      source: "FLIGHT_ROUTE_OPTIONS",
+      data: {
+        data: {
+          header: {
+            date: "25-Dec-2026",
+            departureAirport: { fs: "DEL", iata: "DEL", city: "Delhi" },
+            arrivalAirport: { fs: "CCU", iata: "CCU", city: "Kolkata" },
+          },
+          flights: [
+            {
+              sortTime: "2026-12-24T21:30:00.000Z",
+              departureTime: { timeAMPM: "3:00AM", time24: "03:00" },
+              arrivalTime: { timeAMPM: "5:10AM", time24: "05:10" },
+              carrier: { fs: "6E", name: "IndiGo", flightNumber: "930" },
+              operatedBy: null,
+              url: "/flight-tracker/6E/930?flightId=1426851177",
+            },
+          ],
+        },
+      },
+    });
+
+    expect(result.header?.originAirport).toBe("DEL");
+    expect(result.flights).toHaveLength(1);
+    expect(result.flights[0].flightNumber).toBe("930");
+  });
+
+  it("parses double-nested FLIGHT_DETAILS response from flight number search", () => {
+    const result = parseFlightSearchResponse({
+      source: "FLIGHT_DETAILS",
+      data: {
+        data: {
+          flightId: 1426891733,
+          sortTime: "2026-12-25T01:35:00.000Z",
+          status: { status: "Scheduled", statusDescription: "On time" },
+          resultHeader: {
+            statusDescription: "On time",
+            carrier: { name: "Air India", fs: "AI" },
+            flightNumber: "9533",
+            departureAirportFS: "BLR",
+            arrivalAirportFS: "CCU",
+          },
+          operatedBy: "Operated by Air India Express 1131",
+          departureAirport: {
+            iata: "BLR",
+            city: "Bengaluru",
+            terminal: "2",
+            times: {
+              scheduled: { time: "7:05", ampm: "AM", time24: "07:05" },
+            },
+          },
+          arrivalAirport: {
+            iata: "CCU",
+            city: "Kolkata",
+            terminal: null,
+            times: {
+              scheduled: { time: "9:40", ampm: "AM", time24: "09:40" },
+            },
+          },
+          additionalFlightInfo: {
+            equipment: { name: "Boeing 737MAX 8 Passenger" },
+            flightDuration: "2h 35m",
+          },
+        },
+      },
+    });
+
+    expect(result.header).toMatchObject({
+      originAirport: "BLR",
+      originCity: "Bengaluru",
+      destinationAirport: "CCU",
+      destinationCity: "Kolkata",
+    });
+    expect(result.flights).toHaveLength(1);
+    expect(result.flights[0]).toMatchObject({
+      flightId: "1426891733",
+      originAirport: "BLR",
+      originTerminal: "T2",
+      destinationAirport: "CCU",
+      airlineCode: "AI",
+      airlineName: "Air India",
+      flightNumber: "9533",
+      departureTimeLabel: "07:05",
+      arrivalTimeLabel: "09:40",
+      durationLabel: "2h 35m",
+      statusLabel: "On time",
+      aircraftName: "Boeing 737MAX 8 Passenger",
+      isCodeshare: true,
+      operatedBy: "Operated by Air India Express 1131",
+    });
+  });
+
+  it("handles empty or invalid payloads gracefully", () => {
+    expect(parseFlightSearchResponse(null)).toEqual({ flights: [] });
+    expect(parseFlightSearchResponse({ data: { flights: [{}] } })).toEqual({
+      flights: [],
+    });
   });
 });

@@ -1,6 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { TripFormValues } from "@/types/travel";
+import type {
+  FlightOption,
+  FlightSearchFormValues,
+  FlightSearchMode,
+} from "@/types/travel";
 import {
   Button,
   Card,
@@ -11,17 +15,25 @@ import {
   TravellerSkeletonGrid,
 } from "@/components";
 import { queryKeys } from "@/lib/query-client";
-import { searchTravellers } from "./api";
+import { searchFlights, searchTravellers } from "./api";
+import { FlightResultsList } from "./FlightResultsList";
 import { TravellerCard } from "./TravellerCard";
 import type { SavedSessionTrip } from "./TripsPage";
-import { isFutureDeparture, isTripValid, toSearchPayload } from "./validation";
+import {
+  flightToTripPayload,
+  getTodayIsoDate,
+  isFlightSearchFormValid,
+  isValidDepartureDate,
+  toFlightSearchParams,
+} from "./validation";
 
-const INITIAL_TRIP: TripFormValues = {
+const INITIAL_FORM: FlightSearchFormValues = {
+  mode: "route",
   originAirport: "",
   destinationAirport: "",
   airlineCode: "",
-  departureAt: "",
   flightNumber: "",
+  departureDate: "",
 };
 
 export function TravelPage({
@@ -32,14 +44,32 @@ export function TravelPage({
   name: string | null;
 }) {
   const queryClient = useQueryClient();
-  const [trip, setTrip] = useState<TripFormValues>(INITIAL_TRIP);
-  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const [form, setForm] = useState<FlightSearchFormValues>(INITIAL_FORM);
+  const [selectedFlight, setSelectedFlight] = useState<FlightOption | null>(
+    null,
+  );
+  const [showCodeshares, setShowCodeshares] = useState(false);
+  const today = getTodayIsoDate();
 
-  const searchMutation = useMutation({
-    mutationFn: ({ page, values }: { page: number; values: TripFormValues }) =>
-      searchTravellers(page, toSearchPayload(values)),
+  const flightsMutation = useMutation({
+    mutationFn: (values: FlightSearchFormValues) =>
+      searchFlights(toFlightSearchParams(values)),
+    onSuccess: (result, variables) => {
+      const hasOperating = result.flights.some((flight) => !flight.isCodeshare);
+      const shouldShowAll = variables.mode === "flight" || !hasOperating;
+      setShowCodeshares(shouldShowAll);
+      const visible = shouldShowAll
+        ? result.flights
+        : result.flights.filter((flight) => !flight.isCodeshare);
+      setSelectedFlight(visible.length === 1 ? visible[0] : null);
+    },
+  });
+
+  const travellersMutation = useMutation({
+    mutationFn: ({ page, flight }: { page: number; flight: FlightOption }) =>
+      searchTravellers(page, flightToTripPayload(flight)),
     onSuccess: (_data, variables) => {
-      const payload = toSearchPayload(variables.values);
+      const payload = flightToTripPayload(variables.flight);
       const entry: SavedSessionTrip = {
         ...payload,
         searchedAt: new Date().toISOString(),
@@ -64,197 +94,419 @@ export function TravelPage({
     },
   });
 
-  const future = isFutureDeparture(trip.departureAt);
   const sameAirport =
-    Boolean(trip.originAirport) && trip.originAirport === trip.destinationAirport;
-  const valid = isTripValid(trip);
+    form.mode === "route" &&
+    Boolean(form.originAirport) &&
+    form.originAirport === form.destinationAirport;
+  const pastDate =
+    Boolean(form.departureDate) && !isValidDepartureDate(form.departureDate, today);
+  const formValid = isFlightSearchFormValid(form, today);
 
-  function updateField(key: keyof TripFormValues, value: string) {
-    setTrip((prev) => ({
+  const allFlights = flightsMutation.data?.flights ?? [];
+  const operatingFlights = allFlights.filter((flight) => !flight.isCodeshare);
+  const hasCodeshares = allFlights.some((flight) => flight.isCodeshare);
+  const visibleFlights = showCodeshares ? allFlights : operatingFlights;
+  const header = flightsMutation.data?.header;
+
+  function resetResults() {
+    setSelectedFlight(null);
+    setShowCodeshares(false);
+    flightsMutation.reset();
+    travellersMutation.reset();
+  }
+
+  function switchMode(nextMode: FlightSearchMode) {
+    if (form.mode === nextMode) return;
+    setForm((prev) => ({ ...prev, mode: nextMode }));
+  }
+
+  function updateField(
+    key: Exclude<keyof FlightSearchFormValues, "mode">,
+    value: string,
+  ) {
+    setForm((prev) => ({
       ...prev,
-      [key]: key === "departureAt" ? value : value.trim().toUpperCase(),
+      [key]: key === "departureDate" ? value : value.trim().toUpperCase(),
     }));
-    searchMutation.reset();
+    resetResults();
   }
 
   function swapAirports() {
-    setTrip((prev) => ({
+    setForm((prev) => ({
       ...prev,
       originAirport: prev.destinationAirport,
       destinationAirport: prev.originAirport,
     }));
-    searchMutation.reset();
+    resetResults();
   }
 
-  function runSearch(page: number) {
-    if (valid && !searchMutation.isPending) {
-      searchMutation.mutate({ page, values: trip });
+  function handleFlightSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!formValid || flightsMutation.isPending) return;
+    setSelectedFlight(null);
+    travellersMutation.reset();
+    flightsMutation.mutate(form);
+  }
+
+  function handleSelectFlight(flight: FlightOption) {
+    setSelectedFlight(flight);
+    travellersMutation.reset();
+  }
+
+  function handleToggleCodeshares(nextShowAll: boolean) {
+    setShowCodeshares(nextShowAll);
+    if (!nextShowAll && selectedFlight?.isCodeshare) {
+      setSelectedFlight(null);
+      travellersMutation.reset();
     }
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    runSearch(0);
+  function runTravellerSearch(page: number) {
+    if (!selectedFlight || travellersMutation.isPending) return;
+    travellersMutation.mutate({ page, flight: selectedFlight });
   }
+
+  const routePreview =
+    form.mode === "route"
+      ? `${form.originAirport || "ORG"} → ${form.destinationAirport || "DST"}`
+      : `${form.airlineCode || "XX"} ${form.flightNumber || "0000"}`;
 
   return (
     <section className="page-section page-section--tight">
       <div className="container">
         <header className="travel-hero">
-          <span className="eyebrow">Flight board</span>
+          <span className="eyebrow">Explore</span>
           <h1 className="travel-hero__title">
             Welcome aboard{name ? `, ${name}` : ""}
           </h1>
-          <p className="section-subtitle" style={{ maxWidth: "54ch" }}>
-            Save your itinerary to discover fellow travellers on a matching journey.
+          <p className="section-subtitle" style={{ maxWidth: "56ch" }}>
+            Search by route or flight number, select your flight, and find fellow
+            travellers heading the same way.
           </p>
         </header>
 
         <Card paddedLarge>
-          <form className="route-console" onSubmit={handleSubmit}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <h2 style={{ fontSize: "var(--text-xl)" }}>Your travel details</h2>
-              <p style={{ fontSize: "var(--text-sm)", color: "var(--ink-muted)" }}>
-                Searching saves your itinerary and makes it discoverable to
-                travellers on a matching journey.
+          <form className="route-console" onSubmit={handleFlightSearch}>
+            <div className="console-head">
+              <div className="tab-group" role="tablist" aria-label="Search method">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={form.mode === "route"}
+                  className="tab-btn"
+                  onClick={() => switchMode("route")}
+                >
+                  By route
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={form.mode === "flight"}
+                  className="tab-btn"
+                  onClick={() => switchMode("flight")}
+                >
+                  By flight number
+                </button>
+              </div>
+              <p className="console-note">
+                Choose one search method and add your departure date.
               </p>
             </div>
 
-            <div className="route-pair">
-              <Field
-                label="Origin airport (IATA)"
-                icon="takeoff"
-                mono
-                value={trip.originAirport}
-                onChange={(e) => updateField("originAirport", e.target.value)}
-                placeholder="BLR"
-                maxLength={3}
-                required
-                disabled={searchMutation.isPending}
-              />
+            {form.mode === "route" ? (
+              <div className="explore-grid-route">
+                <Field
+                  label="Origin airport (IATA)"
+                  icon="takeoff"
+                  mono
+                  value={form.originAirport}
+                  onChange={(e) => updateField("originAirport", e.target.value)}
+                  placeholder="DEL"
+                  maxLength={3}
+                  required
+                  disabled={flightsMutation.isPending}
+                />
 
-              <button
-                type="button"
-                className="icon-btn swap-btn"
-                aria-label="Swap airports"
-                onClick={swapAirports}
-                disabled={searchMutation.isPending}
-              >
-                <Icon name="swap" size={17} />
-              </button>
+                <button
+                  type="button"
+                  className="icon-btn swap-btn"
+                  aria-label="Swap airports"
+                  onClick={swapAirports}
+                  disabled={flightsMutation.isPending}
+                >
+                  <Icon name="swap" size={17} />
+                </button>
 
-              <Field
-                label="Destination airport (IATA)"
-                icon="landing"
-                mono
-                value={trip.destinationAirport}
-                onChange={(e) => updateField("destinationAirport", e.target.value)}
-                placeholder="DEL"
-                maxLength={3}
-                required
-                disabled={searchMutation.isPending}
-              />
-            </div>
+                <Field
+                  label="Destination airport (IATA)"
+                  icon="landing"
+                  mono
+                  value={form.destinationAirport}
+                  onChange={(e) =>
+                    updateField("destinationAirport", e.target.value)
+                  }
+                  placeholder="CCU"
+                  maxLength={3}
+                  required
+                  disabled={flightsMutation.isPending}
+                />
 
-            <div className="flight-meta-row">
-              <Field
-                label="Airline code"
-                icon="airline"
-                mono
-                value={trip.airlineCode}
-                onChange={(e) => updateField("airlineCode", e.target.value)}
-                placeholder="6E"
-                maxLength={3}
-                required
-                disabled={searchMutation.isPending}
-              />
+                <Field
+                  label="Departure date"
+                  icon="calendar"
+                  type="date"
+                  min={today}
+                  required
+                  value={form.departureDate}
+                  onChange={(e) => updateField("departureDate", e.target.value)}
+                  disabled={flightsMutation.isPending}
+                />
+              </div>
+            ) : (
+              <div className="flight-meta-row">
+                <Field
+                  label="Airline code"
+                  icon="airline"
+                  mono
+                  value={form.airlineCode}
+                  onChange={(e) => updateField("airlineCode", e.target.value)}
+                  placeholder="AI"
+                  maxLength={3}
+                  required
+                  disabled={flightsMutation.isPending}
+                />
 
-              <Field
-                label="Flight number (optional)"
-                icon="ticket"
-                mono
-                value={trip.flightNumber}
-                onChange={(e) => updateField("flightNumber", e.target.value)}
-                placeholder="214"
-                maxLength={12}
-                disabled={searchMutation.isPending}
-              />
+                <Field
+                  label="Flight number"
+                  icon="ticket"
+                  mono
+                  value={form.flightNumber}
+                  onChange={(e) => updateField("flightNumber", e.target.value)}
+                  placeholder="9533"
+                  maxLength={8}
+                  required
+                  disabled={flightsMutation.isPending}
+                />
 
-              <Field
-                label={`Departure in device time (${timezone})`}
-                icon="calendar"
-                type="datetime-local"
-                required
-                value={trip.departureAt}
-                onChange={(e) => updateField("departureAt", e.target.value)}
-                disabled={searchMutation.isPending}
-              />
-            </div>
+                <Field
+                  label="Departure date"
+                  icon="calendar"
+                  type="date"
+                  min={today}
+                  required
+                  value={form.departureDate}
+                  onChange={(e) => updateField("departureDate", e.target.value)}
+                  disabled={flightsMutation.isPending}
+                />
+              </div>
+            )}
 
             {sameAirport && <Problem message="Choose two different airports." />}
-            {trip.departureAt && !future && (
-              <Problem message="Choose a future departure." />
+            {pastDate && (
+              <Problem message="Choose today or a future departure date." />
             )}
 
             <div className="route-console__footer">
               <div className="route-indicator" aria-hidden="true">
-                <span>{trip.originAirport || "ORG"}</span>
                 <Icon name="plane" size={15} />
-                <span>{trip.destinationAirport || "DST"}</span>
-                {trip.airlineCode && (
+                <span>{routePreview}</span>
+                {form.departureDate && (
                   <span style={{ color: "var(--ink-muted)" }}>
-                    · {trip.airlineCode}
-                    {trip.flightNumber ? ` ${trip.flightNumber}` : ""}
+                    · {form.departureDate}
                   </span>
                 )}
               </div>
 
               <Button
                 type="submit"
-                variant="primary"
+                variant={allFlights.length > 0 ? "secondary" : "primary"}
                 size="lg"
-                disabled={!valid}
-                loading={searchMutation.isPending}
+                disabled={!formValid}
+                loading={flightsMutation.isPending}
               >
-                {!searchMutation.isPending && <Icon name="takeoff" size={16} />}
+                {!flightsMutation.isPending && <Icon name="takeoff" size={16} />}
                 <span>
-                  {searchMutation.isPending ? "Searching…" : "Find Fellow Travelers"}
+                  {flightsMutation.isPending ? "Searching…" : "Search flights"}
                 </span>
               </Button>
             </div>
           </form>
         </Card>
 
-        {searchMutation.error && (
+        {/* Step 2: Flight Search Error / Loading / Selection List */}
+        {flightsMutation.error && (
           <div style={{ marginTop: "var(--space-6)" }}>
-            <Problem error={searchMutation.error} />
+            <Problem error={flightsMutation.error} />
           </div>
         )}
 
-        {searchMutation.isPending && (
+        {flightsMutation.isPending && (
           <section className="results-section" aria-live="polite">
-            <h2 style={{ fontSize: "var(--text-2xl)" }}>Searching fellow travellers…</h2>
+            <h2 style={{ fontSize: "var(--text-xl)" }}>Searching flights…</h2>
+            <div className="flight-ledger" aria-hidden="true">
+              {[0, 1, 2].map((idx) => (
+                <div key={idx} className="flight-option" style={{ cursor: "default" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <div className="skeleton" style={{ width: 120, height: 18 }} />
+                    <div className="skeleton" style={{ width: 160, height: 12 }} />
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <div className="skeleton" style={{ width: 84, height: 16 }} />
+                    <div className="skeleton" style={{ width: 180, height: 12 }} />
+                  </div>
+                  <div className="skeleton" style={{ width: 68, height: 24 }} />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {flightsMutation.data && !flightsMutation.isPending && (
+          <section className="results-section" aria-live="polite">
+            <div className="results-header results-header--flights">
+              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                <h2 style={{ fontSize: "var(--text-2xl)" }}>Select your flight</h2>
+                {header && (
+                  <p className="flight-header-meta mono">
+                    {header.originCity
+                      ? `${header.originCity} (${header.originAirport})`
+                      : header.originAirport}{" "}
+                    →{" "}
+                    {header.destinationCity
+                      ? `${header.destinationCity} (${header.destinationAirport})`
+                      : header.destinationAirport}
+                    {header.date ? ` · ${header.date}` : ""}
+                  </p>
+                )}
+              </div>
+
+              {hasCodeshares && operatingFlights.length > 0 ? (
+                <div
+                  className="tab-group"
+                  role="group"
+                  aria-label="Filter codeshare flights"
+                >
+                  <button
+                    type="button"
+                    className="tab-btn"
+                    aria-pressed={!showCodeshares}
+                    onClick={() => handleToggleCodeshares(false)}
+                  >
+                    Operating ({operatingFlights.length})
+                  </button>
+                  <button
+                    type="button"
+                    className="tab-btn"
+                    aria-pressed={showCodeshares}
+                    onClick={() => handleToggleCodeshares(true)}
+                  >
+                    All incl. codeshares ({allFlights.length})
+                  </button>
+                </div>
+              ) : (
+                <span className="pill pill--window mono">
+                  {allFlights.length}{" "}
+                  {allFlights.length === 1 ? "flight" : "flights"}
+                </span>
+              )}
+            </div>
+
+            {visibleFlights.length === 0 ? (
+              <EmptyState
+                title="No flights found."
+                description="Check the airport codes, flight number, or departure date and try searching again."
+              />
+            ) : (
+              <>
+                <FlightResultsList
+                  flights={visibleFlights}
+                  selectedId={selectedFlight?.id ?? null}
+                  onSelect={handleSelectFlight}
+                />
+
+                <div className="selected-flight-bar">
+                  <div className="selected-flight-bar__info">
+                    {selectedFlight ? (
+                      <>
+                        <span className="eyebrow">Selected flight</span>
+                        <span className="mono" style={{ fontSize: "0.9rem" }}>
+                          {selectedFlight.displayAirlineCode}
+                          {selectedFlight.flightNumber
+                            ? ` ${selectedFlight.flightNumber}`
+                            : ""}{" "}
+                          · {selectedFlight.originAirport} →{" "}
+                          {selectedFlight.destinationAirport} ·{" "}
+                          {selectedFlight.departureTimeLabel}
+                        </span>
+                      </>
+                    ) : (
+                      <span
+                        style={{
+                          fontSize: "var(--text-sm)",
+                          color: "var(--ink-secondary)",
+                        }}
+                      >
+                        Select one flight above to discover fellow travellers.
+                      </span>
+                    )}
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="lg"
+                    disabled={!selectedFlight}
+                    loading={travellersMutation.isPending}
+                    onClick={() => runTravellerSearch(0)}
+                  >
+                    {!travellersMutation.isPending && (
+                      <Icon name="users" size={16} />
+                    )}
+                    <span>
+                      {travellersMutation.isPending
+                        ? "Searching…"
+                        : "Find Fellow Travelers"}
+                    </span>
+                  </Button>
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
+        {/* Step 3: Matched Fellow Travellers */}
+        {travellersMutation.error && (
+          <div style={{ marginTop: "var(--space-6)" }}>
+            <Problem error={travellersMutation.error} />
+          </div>
+        )}
+
+        {travellersMutation.isPending && (
+          <section className="results-section" aria-live="polite">
+            <h2 style={{ fontSize: "var(--text-2xl)" }}>
+              Searching fellow travellers…
+            </h2>
             <TravellerSkeletonGrid />
           </section>
         )}
 
-        {searchMutation.data && !searchMutation.isPending && (
+        {travellersMutation.data && !travellersMutation.isPending && (
           <section className="results-section" aria-live="polite">
             <div className="results-header">
               <h2 style={{ fontSize: "var(--text-2xl)" }}>Fellow travellers</h2>
               <span className="pill pill--window mono">
-                {searchMutation.data.travellers.length} on this page
+                {travellersMutation.data.travellers.length} on this page
               </span>
             </div>
 
-            {searchMutation.data.travellers.length === 0 ? (
+            {travellersMutation.data.travellers.length === 0 ? (
               <EmptyState
                 title="No matching travellers yet."
-                description="Your itinerary is saved. As more flyers post matching routes, they'll appear right here."
+                description="Your itinerary is saved. As more flyers select this flight, they'll appear right here."
               />
             ) : (
               <div className="grid-3">
-                {searchMutation.data.travellers.map((traveller, index) => (
+                {travellersMutation.data.travellers.map((traveller, index) => (
                   <TravellerCard
                     key={traveller.userId}
                     traveller={traveller}
@@ -264,28 +516,33 @@ export function TravelPage({
               </div>
             )}
 
-            {(searchMutation.data.page > 0 || searchMutation.data.hasNext) && (
+            {(travellersMutation.data.page > 0 ||
+              travellersMutation.data.hasNext) && (
               <div className="pagination">
                 <div>
-                  {searchMutation.data.page > 0 && (
+                  {travellersMutation.data.page > 0 && (
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={() => runSearch(searchMutation.data.page - 1)}
+                      onClick={() =>
+                        runTravellerSearch(travellersMutation.data.page - 1)
+                      }
                     >
                       Previous page
                     </Button>
                   )}
                 </div>
                 <span className="pagination__status">
-                  Page {searchMutation.data.page + 1}
+                  Page {travellersMutation.data.page + 1}
                 </span>
                 <div>
-                  {searchMutation.data.hasNext && (
+                  {travellersMutation.data.hasNext && (
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={() => runSearch(searchMutation.data.page + 1)}
+                      onClick={() =>
+                        runTravellerSearch(travellersMutation.data.page + 1)
+                      }
                     >
                       Next page
                     </Button>

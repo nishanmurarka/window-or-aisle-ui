@@ -238,11 +238,13 @@
   color: var(--ink-primary);
 }
 
-.tab-btn[aria-pressed="true"] {
+.tab-btn[aria-pressed="true"],
+.tab-btn[aria-selected="true"] {
   color: var(--ink-primary);
 }
 
-.tab-btn[aria-pressed="true"]::after {
+.tab-btn[aria-pressed="true"]::after,
+.tab-btn[aria-selected="true"]::after {
   content: "";
   position: absolute;
   left: 0;

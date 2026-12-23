@@ -1,5 +1,6 @@
-﻿import { test, expect } from "@playwright/test";
-test("mobile onboarding, failed save, search, session loss and logout", async ({
+import { test, expect } from "@playwright/test";
+
+test("mobile onboarding, failed save, flight lookup, selection, search, session loss and logout", async ({
   page,
 }) => {
   let signedIn = true,
@@ -7,10 +8,13 @@ test("mobile onboarding, failed save, search, session loss and logout", async ({
     failSave = true,
     expired = false,
     failRefresh = false;
+
   await page.route("**/api/v1/**", async (route) => {
-    const path = new URL(route.request().url()).pathname;
+    const parsedUrl = new URL(route.request().url());
+    const path = parsedUrl.pathname;
     const reply = (status: number, json: unknown) =>
       route.fulfill({ status, json });
+
     switch (path) {
       case "/api/v1/auth/csrf":
         return reply(200, { headerName: "X-XSRF-TOKEN", token: "test-csrf" });
@@ -43,8 +47,119 @@ test("mobile onboarding, failed save, search, session loss and logout", async ({
         });
         complete = true;
         return reply(200, {});
+      case "/api/v1/flights/search": {
+        expect(route.request().headers().authorization).toBe(
+          "Bearer test-token",
+        );
+        const params = parsedUrl.searchParams;
+        const header = {
+          date: "25-Dec-2099",
+          departureAirport: {
+            fs: "DEL",
+            iata: "DEL",
+            city: "Delhi",
+            name: "Delhi Indira Gandhi International Airport",
+          },
+          arrivalAirport: {
+            fs: "CCU",
+            iata: "CCU",
+            city: "Kolkata",
+            name: "Kolkata Netaji Subhas Chandra Bose Intl Airport",
+          },
+        };
+
+        if (params.has("originAirport")) {
+          expect(params.get("originAirport")).toBe("DEL");
+          expect(params.get("destinationAirport")).toBe("CCU");
+          expect(params.get("departureDate")).toBe("2099-12-25");
+          return reply(200, {
+            source: "FLIGHT_ROUTE_OPTIONS",
+            data: {
+              data: {
+                header,
+                flights: [
+                  {
+                    sortTime: "2099-12-24T21:30:00.000Z",
+                    departureTime: { timeAMPM: "3:00AM", time24: "03:00" },
+                    arrivalTime: { timeAMPM: "5:10AM", time24: "05:10" },
+                    carrier: { fs: "6E", name: "IndiGo", flightNumber: "930" },
+                    operatedBy: null,
+                    url: "/flight-tracker/6E/930?year=2099&month=12&date=25&flightId=1426851177",
+                  },
+                  {
+                    sortTime: "2099-12-24T21:30:00.000Z",
+                    departureTime: { timeAMPM: "3:00AM", time24: "03:00" },
+                    arrivalTime: { timeAMPM: "5:10AM", time24: "05:10" },
+                    carrier: {
+                      fs: "AA",
+                      name: "American Airlines",
+                      flightNumber: "9177",
+                    },
+                    operatedBy: "Operated by IndiGo 930",
+                    url: "/flight-tracker/AA/9177?year=2099&month=12&date=25&flightId=1426851177",
+                    isCodeshare: true,
+                  },
+                  {
+                    sortTime: "2099-12-25T01:25:00.000Z",
+                    departureTime: { timeAMPM: "6:55AM", time24: "06:55" },
+                    arrivalTime: { timeAMPM: "9:05AM", time24: "09:05" },
+                    carrier: { fs: "AI", name: "Air India", flightNumber: "2705" },
+                    operatedBy: null,
+                    url: "/flight-tracker/AI/2705?year=2099&month=12&date=25&flightId=1426861846",
+                  },
+                ],
+              },
+            },
+          });
+        }
+
+        expect(params.get("airlineCode")).toBe("AA");
+        expect(params.get("flightNumber")).toBe("9177");
+        expect(params.get("departureDate")).toBe("2099-12-25");
+        return reply(200, {
+          source: "FLIGHT_DETAILS",
+          data: {
+            data: {
+              flightId: 1426851177,
+              sortTime: "2099-12-24T21:30:00.000Z",
+              status: { status: "Scheduled", statusDescription: "On time" },
+              resultHeader: {
+                statusDescription: "On time",
+                carrier: { fs: "AA", name: "American Airlines" },
+                flightNumber: "9177",
+                departureAirportFS: "DEL",
+                arrivalAirportFS: "CCU",
+              },
+              operatedBy: "Operated by IndiGo 930",
+              departureAirport: {
+                iata: "DEL",
+                city: "Delhi",
+                terminal: "3",
+                times: { scheduled: { time: "3:00", ampm: "AM", time24: "03:00" } },
+              },
+              arrivalAirport: {
+                iata: "CCU",
+                city: "Kolkata",
+                terminal: null,
+                times: { scheduled: { time: "5:10", ampm: "AM", time24: "05:10" } },
+              },
+              additionalFlightInfo: {
+                flightDuration: "2h 10m",
+                equipment: { name: "Airbus A320neo" },
+              },
+            },
+          },
+        });
+      }
       case "/api/v1/travellers/search":
         if (expired) return reply(401, {});
+        expect(route.request().postDataJSON()).toEqual({
+          originAirport: "DEL",
+          destinationAirport: "CCU",
+          airlineCode: "6E",
+          flightNumber: "930",
+          departureAt: "2099-12-24T21:30:00.000Z",
+        });
         return reply(200, { page: 0, travellers: [], hasNext: false });
       case "/api/v1/auth/logout":
         signedIn = false;
@@ -53,6 +168,7 @@ test("mobile onboarding, failed save, search, session loss and logout", async ({
         throw new Error(path);
     }
   });
+
   await page.goto("/travel");
   await expect(page).toHaveURL(/complete-profile$/);
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Alex");
@@ -66,24 +182,53 @@ test("mobile onboarding, failed save, search, session loss and logout", async ({
   await expect(
     page.getByRole("heading", { name: "Welcome aboard, Alex" }),
   ).toBeVisible();
+
+  // Route search returns 2 operating flights + 1 codeshare
+  await expect(
+    page.getByRole("button", { name: "Search flights" }),
+  ).toBeDisabled();
+  await page.getByLabel("Origin airport").fill("del");
+  await page.getByLabel("Destination airport").fill("ccu");
+  await page.getByLabel("Departure date").fill("2099-12-25");
+  await page.getByRole("button", { name: "Search flights" }).click();
+
+  await expect(page.getByText("Delhi (DEL) → Kolkata (CCU)")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Operating (2)" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "All incl. codeshares (3)" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Find Fellow Travelers" }),
   ).toBeDisabled();
-  await page.getByLabel("Origin airport").fill("blr");
-  await page.getByLabel("Destination airport").fill("del");
-  await page.getByLabel("Airline code").fill("6e");
-  await page.getByLabel("Departure").fill("2099-05-13T11:00");
+  await page.getByRole("radio", { name: /6E 930/ }).click();
   await page.getByRole("button", { name: "Find Fellow Travelers" }).click();
   await expect(page.getByText("No matching travellers yet.")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );
+
+  // Switching tabs retains the previous search results
+  await page.getByRole("tab", { name: "By flight number" }).click();
+  await expect(page.getByText("Delhi (DEL) → Kolkata (CCU)")).toBeVisible();
+  await expect(page.getByText("No matching travellers yet.")).toBeVisible();
+  await page.getByLabel("Airline code").fill("aa");
+  await page.getByLabel("Flight number").fill("9177");
+  await page.getByRole("button", { name: "Search flights" }).click();
+  await expect(page.getByText("Operated by IndiGo 930")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Find Fellow Travelers" }),
+  ).toBeEnabled();
+
+  // Session expiry on search
   expired = true;
   failRefresh = true;
   await page.getByRole("button", { name: "Find Fellow Travelers" }).click();
   await expect(
     page.getByRole("link", { name: "Sign in with Google" }),
   ).toBeVisible();
+
   expired = false;
   failRefresh = false;
   await page.goto("/login/complete");
