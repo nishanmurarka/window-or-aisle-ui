@@ -1,18 +1,34 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
-import type { TripSearchPayload } from "@/types/travel";
-import { BoardingPass, EmptyState, Icon } from "@/components";
-import { queryKeys } from "@/lib/query-client";
-
-export interface SavedSessionTrip extends TripSearchPayload {
-  searchedAt: string;
-}
+import type { SavedTripRecord } from "@/types/travel";
+import { EmptyState, Icon } from "@/components";
+import { TripCard } from "./TripCard";
+import { useSavedTrips } from "./useSavedTrips";
+import { isFlightIdentityMatched } from "./verification";
+import { VerifyTripDialog } from "./VerifyTripDialog";
 
 export function TripsPage({ userId }: { userId: string }) {
-  const queryClient = useQueryClient();
-  const trips =
-    queryClient.getQueryData<SavedSessionTrip[]>(queryKeys.sessionTrips(userId)) ??
-    [];
+  const tripsQuery = useSavedTrips(userId);
+  const trips = tripsQuery.data ?? [];
+  const [verifyingTrip, setVerifyingTrip] = useState<SavedTripRecord | null>(
+    null,
+  );
+
+  const upcomingMatched = trips.filter(
+    (trip) =>
+      trip.itineraryStatus === "ACTIVE" &&
+      isFlightIdentityMatched(trip.verificationStatus),
+  );
+  const needsVerification = trips.filter(
+    (trip) =>
+      trip.itineraryStatus === "ACTIVE" &&
+      !isFlightIdentityMatched(trip.verificationStatus),
+  );
+  const pastOrCancelled = trips.filter(
+    (trip) =>
+      trip.itineraryStatus === "CANCELLED" ||
+      trip.itineraryStatus === "COMPLETED",
+  );
 
   return (
     <section className="page-section page-section--tight">
@@ -20,15 +36,26 @@ export function TripsPage({ userId }: { userId: string }) {
         <header className="travel-hero" style={{ marginBottom: 0 }}>
           <span className="eyebrow">Itineraries</span>
           <h1 className="travel-hero__title">My Trips</h1>
-          <p className="section-subtitle" style={{ maxWidth: "56ch" }}>
-            Flights you checked on Explore during this browser session appear below.
+          <p className="section-subtitle" style={{ maxWidth: "58ch" }}>
+            Trips persisted through ticket verification appear here. Search-only
+            flights are not saved.
           </p>
         </header>
 
+        <div className="alert alert--info" role="status">
+          <Icon name="info" size={17} />
+          <span>
+            Showing server-confirmed verification records from this browser
+            session. Reloading will not list older saved trips until{" "}
+            <code className="mono">GET /api/v1/itineraries</code> is added on the
+            backend.
+          </span>
+        </div>
+
         {trips.length === 0 ? (
           <EmptyState
-            title="No trips searched yet this session"
-            description="Search for a flight on Explore to save your itinerary and spot fellow travellers."
+            title="No verified or pending trips yet"
+            description="Search for a flight on Explore and upload your boarding pass to match and save your trip."
             action={
               <Link to="/" className="btn btn--primary">
                 <Icon name="compass" size={16} />
@@ -37,38 +64,69 @@ export function TripsPage({ userId }: { userId: string }) {
             }
           />
         ) : (
-          <div className="grid-3">
-            {trips.map((trip, index) => (
-              <BoardingPass
-                key={`${trip.originAirport}-${trip.destinationAirport}-${trip.departureAt}-${index}`}
-                body={
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    <div className="ledger-cell__primary" style={{ fontSize: "1.1rem" }}>
-                      {trip.originAirport} → {trip.destinationAirport}
-                    </div>
-                    <div className="ledger-cell__secondary">
-                      {trip.airlineCode}
-                      {trip.flightNumber ? ` ${trip.flightNumber}` : ""}
-                    </div>
-                    <div className="ledger-cell__secondary">
-                      {new Date(trip.departureAt).toLocaleString()}
-                    </div>
-                  </div>
-                }
-                stub={
-                  <>
-                    <span className="pass-flight mono">CHECKED</span>
-                    <Link to="/" className="text-link" style={{ minHeight: 0 }}>
-                      <span>Search again</span>
-                      <Icon name="arrow-right" size={13} />
-                    </Link>
-                  </>
-                }
-              />
-            ))}
-          </div>
+          <>
+            {upcomingMatched.length > 0 && (
+              <section className="trips-section">
+                <h2 className="trips-section__title">Upcoming trips</h2>
+                <div className="grid-3">
+                  {upcomingMatched.map((trip) => (
+                    <TripCard key={trip.itineraryId} trip={trip} />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {needsVerification.length > 0 && (
+              <section className="trips-section">
+                <h2 className="trips-section__title">Needs verification</h2>
+                <p style={{ fontSize: "var(--text-sm)", color: "var(--ink-muted)" }}>
+                  Privately saved itineraries whose ticket didn&apos;t match yet.
+                  Other travellers cannot see these trips.
+                </p>
+                <div className="grid-3">
+                  {needsVerification.map((trip) => (
+                    <TripCard
+                      key={trip.itineraryId}
+                      trip={trip}
+                      onVerifyClick={setVerifyingTrip}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {pastOrCancelled.length > 0 && (
+              <section className="trips-section">
+                <h2 className="trips-section__title">Past &amp; cancelled</h2>
+                <div className="grid-3">
+                  {pastOrCancelled.map((trip) => (
+                    <TripCard key={trip.itineraryId} trip={trip} />
+                  ))}
+                </div>
+              </section>
+            )}
+          </>
         )}
       </div>
+
+      <VerifyTripDialog
+        open={Boolean(verifyingTrip)}
+        userId={userId}
+        flight={
+          verifyingTrip
+            ? {
+                flightNumber: verifyingTrip.flightNumber,
+                originAirport: verifyingTrip.originAirport,
+                destinationAirport: verifyingTrip.destinationAirport,
+                departureDate: verifyingTrip.departureDate,
+              }
+            : null
+        }
+        alreadyMatched={isFlightIdentityMatched(
+          verifyingTrip?.verificationStatus,
+        )}
+        onClose={() => setVerifyingTrip(null)}
+      />
     </section>
   );
 }

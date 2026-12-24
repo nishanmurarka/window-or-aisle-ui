@@ -10,7 +10,59 @@ export type VerificationStatus =
   | "UNVERIFIED"
   | "PENDING"
   | "VERIFIED"
+  | "DOCUMENT_MATCHED"
   | "REJECTED";
+
+export type VerificationMethod = "BARCODE";
+
+export type VerificationOutcome =
+  | "DOCUMENT_MATCHED"
+  | "REJECTED"
+  | "INCONCLUSIVE";
+
+export type ItineraryStatus = "ACTIVE" | "CANCELLED" | "COMPLETED";
+
+export interface FlightIdentity {
+  flightNumber: string;
+  originAirport: string;
+  destinationAirport: string;
+  departureDate: string;
+}
+
+export interface VerifyItineraryResponse {
+  itineraryId: number;
+  flightId: number;
+  flightNumber: string;
+  departureDate: string;
+  originAirport: string;
+  destinationAirport: string;
+  verificationStatus: VerificationStatus;
+  verificationMethod?: VerificationMethod | null;
+  itineraryStatus: ItineraryStatus;
+  isVisible: boolean;
+  verifiedAt?: string | null;
+  alreadyRegistered: boolean;
+  verificationOutcome: VerificationOutcome;
+  reasonCode?: string | null;
+  mismatchedFields?: string[] | null;
+}
+
+export interface SavedTripRecord {
+  itineraryId: number;
+  flightId: number;
+  flightNumber: string;
+  departureDate: string;
+  originAirport: string;
+  destinationAirport: string;
+  verificationStatus: VerificationStatus;
+  verificationMethod?: VerificationMethod | null;
+  itineraryStatus: ItineraryStatus;
+  isVisible: boolean;
+  verifiedAt?: string | null;
+  lastOutcome?: VerificationOutcome;
+  lastReasonCode?: string | null;
+  lastMismatchedFields?: string[];
+}
 
 export interface Traveller {
   userId: string;

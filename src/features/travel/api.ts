@@ -1,9 +1,11 @@
 import type {
   Airport,
+  FlightIdentity,
   FlightSearchParams,
   FlightSearchResult,
   TravellerDiscoveryParams,
   TravellerDiscoveryResponse,
+  VerifyItineraryResponse,
 } from "@/types/travel";
 import { authenticatedRequest, rawRequest } from "@/lib/http";
 import { parseFlightSearchResponse } from "./flightParser";
@@ -50,5 +52,32 @@ export function discoverTravellers(
   return authenticatedRequest<TravellerDiscoveryResponse>(
     `/travellers?${query}`,
     "GET",
+  );
+}
+
+/**
+ * Uploads a ticket/boarding pass barcode to `POST /api/v1/itineraries/verify`.
+ * Per backend OpenAPI, flight identity fields and optional `isVisible` are
+ * passed as query parameters while `file` is the sole multipart body part.
+ */
+export function verifyItinerary(
+  flight: FlightIdentity,
+  file: File,
+  isVisible = false,
+): Promise<VerifyItineraryResponse> {
+  const query = new URLSearchParams({
+    flightNumber: flight.flightNumber.trim().toUpperCase(),
+    originAirport: flight.originAirport.trim().toUpperCase(),
+    destinationAirport: flight.destinationAirport.trim().toUpperCase(),
+    departureDate: flight.departureDate.trim(),
+    isVisible: String(isVisible),
+  });
+  const form = new FormData();
+  form.append("file", file);
+
+  return authenticatedRequest<VerifyItineraryResponse>(
+    `/itineraries/verify?${query.toString()}`,
+    "POST",
+    form,
   );
 }

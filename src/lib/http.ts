@@ -24,12 +24,20 @@ export async function rawRequest<T>(
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as {
       message?: unknown;
+      code?: unknown;
+      error?: unknown;
     } | null;
     const message =
       typeof body?.message === "string"
         ? body.message
         : "Request failed. Please try again.";
-    throw new ApiError(response.status, message);
+    const code =
+      typeof body?.code === "string"
+        ? body.code
+        : typeof body?.error === "string"
+          ? body.error
+          : undefined;
+    throw new ApiError(response.status, message, code);
   }
 
   if (response.status === 204) {
@@ -82,15 +90,23 @@ export async function authenticatedRequest<T>(
   data?: unknown,
 ): Promise<T> {
   const tokenUsed = accessToken ?? (await refreshAccessToken());
+  const isFormData = typeof FormData !== "undefined" && data instanceof FormData;
 
   const send = (jwt: string) =>
     rawRequest<T>(path, {
       method,
       headers: {
         Authorization: `Bearer ${jwt}`,
-        ...(data === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(data === undefined || isFormData
+          ? {}
+          : { "Content-Type": "application/json" }),
       },
-      body: data === undefined ? undefined : JSON.stringify(data),
+      body:
+        data === undefined
+          ? undefined
+          : isFormData
+            ? data
+            : JSON.stringify(data),
     });
 
   try {

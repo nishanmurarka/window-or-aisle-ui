@@ -1,10 +1,25 @@
 import { QueryClient } from "@tanstack/react-query";
+import type { FlightIdentity } from "@/types/travel";
 
 export const queryKeys = {
   currentUser: ["me"] as const,
   airports: ["airports"] as const,
   profileSnapshot: (userId: string) => ["profile-snapshot", userId] as const,
-  sessionTrips: (userId: string) => ["session-trips", userId] as const,
+  myTrips: (userId: string) => ["my-trips", userId] as const,
+  travellers: (
+    userId: string,
+    flight: FlightIdentity,
+    scope: "preview" | "matched",
+  ) =>
+    [
+      "travellers",
+      userId,
+      flight.originAirport.toUpperCase(),
+      flight.destinationAirport.toUpperCase(),
+      flight.flightNumber.toUpperCase(),
+      flight.departureDate,
+      scope,
+    ] as const,
 };
 
 export const queryClient = new QueryClient({

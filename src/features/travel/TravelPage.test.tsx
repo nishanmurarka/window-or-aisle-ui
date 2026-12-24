@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import type { Airport } from "@/types/travel";
 import { queryKeys } from "@/lib/query-client";
 import { AIRPORTS_STALE_TIME_MS } from "./api";
@@ -61,9 +62,11 @@ describe("TravelPage airport autocomplete & caching", () => {
     });
 
     const view = render(
-      <QueryClientProvider client={client}>
-        <TravelPage userId="u1" name="Alex" />
-      </QueryClientProvider>,
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <TravelPage userId="u1" name="Alex" />
+        </QueryClientProvider>
+      </MemoryRouter>,
     );
 
     await waitFor(() => {
@@ -105,9 +108,11 @@ describe("TravelPage airport autocomplete & caching", () => {
     // Re-mounting TravelPage reuses the cached dataset with zero extra requests
     view.unmount();
     render(
-      <QueryClientProvider client={client}>
-        <TravelPage userId="u1" name="Alex" />
-      </QueryClientProvider>,
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <TravelPage userId="u1" name="Alex" />
+        </QueryClientProvider>
+      </MemoryRouter>,
     );
 
     const newOrigin = screen.getByRole("combobox", { name: "Origin airport" });

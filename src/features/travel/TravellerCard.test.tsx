@@ -24,7 +24,7 @@ describe("TravellerCard", () => {
     expect(container.textContent).not.toContain("Rao");
   });
 
-  it("renders initial,age heading, gender, photo, and interests from TravellerSummary", () => {
+  it("renders initial,age heading, gender, photo, interests, and Ticket matched badge", () => {
     const { container } = render(
       <TravellerCard
         index={1}
@@ -34,7 +34,7 @@ describe("TravellerCard", () => {
           age: 24,
           gender: "Female",
           profession: "Engineer",
-          verificationStatus: "PENDING",
+          verificationStatus: "DOCUMENT_MATCHED",
           pictureUrl: "https://example.com/avatar.jpg",
           interests: ["Coffee", "Music"],
         }}
@@ -49,5 +49,6 @@ describe("TravellerCard", () => {
     expect(screen.getByText("Female · Engineer")).toBeTruthy();
     expect(screen.getByText("Coffee")).toBeTruthy();
     expect(screen.getByText("Music")).toBeTruthy();
+    expect(screen.getByText("Ticket matched")).toBeTruthy();
   });
 });

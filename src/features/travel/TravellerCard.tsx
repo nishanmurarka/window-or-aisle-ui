@@ -1,18 +1,9 @@
 import { useState } from "react";
-import type { Traveller, VerificationStatus } from "@/types/travel";
-import { BoardingPass, Icon } from "@/components";
+import type { Traveller } from "@/types/travel";
+import { BoardingPass } from "@/components";
+import { VerificationStatusBadge } from "./VerificationStatusBadge";
 
 const AVATAR_TONES = ["crimson", "champagne", "slate"] as const;
-
-const STATUS_META: Record<
-  VerificationStatus,
-  { label: string; className: string }
-> = {
-  VERIFIED: { label: "Verified", className: "pill pill--window" },
-  PENDING: { label: "Pending", className: "pill pill--aisle" },
-  UNVERIFIED: { label: "Unverified", className: "pill" },
-  REJECTED: { label: "Unverified", className: "pill pill--crimson" },
-};
 
 function getFirstInitial(name: string | null | undefined): string {
   const firstWord = (name ?? "").trim().split(/\s+/).find(Boolean);
@@ -40,7 +31,6 @@ export function TravellerCard({
   index: number;
 }) {
   const tone = AVATAR_TONES[index % AVATAR_TONES.length];
-  const badge = STATUS_META[traveller.verificationStatus] ?? STATUS_META.UNVERIFIED;
   const photoUrl = getSafePhotoUrl(traveller.pictureUrl);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const showPhoto = Boolean(photoUrl && failedUrl !== photoUrl);
@@ -97,12 +87,7 @@ export function TravellerCard({
       stub={
         <>
           <span className="pass-flight mono">SAME FLIGHT</span>
-          <span className={badge.className}>
-            {traveller.verificationStatus === "VERIFIED" && (
-              <Icon name="check" size={11} />
-            )}
-            <span>{badge.label}</span>
-          </span>
+          <VerificationStatusBadge status={traveller.verificationStatus} />
         </>
       }
     />
