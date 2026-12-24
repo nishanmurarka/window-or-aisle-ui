@@ -1,5 +1,6 @@
 import type {
   FlightIdentity,
+  ItineraryResponse,
   SavedTripRecord,
   VerificationStatus,
   VerifyItineraryResponse,
@@ -153,6 +154,55 @@ export function toSavedTripRecord(
       ? response.mismatchedFields
       : [],
   };
+}
+
+export function itineraryToSavedTripRecord(
+  itinerary: ItineraryResponse,
+  previous?: SavedTripRecord,
+): SavedTripRecord {
+  const isMatched = isFlightIdentityMatched(itinerary.verificationStatus);
+  const keepHints = Boolean(previous && !isMatched);
+
+  return {
+    itineraryId: itinerary.id,
+    flightId: itinerary.flightId,
+    flightNumber: itinerary.flightNumber.toUpperCase(),
+    departureDate: itinerary.departureDate,
+    originAirport: itinerary.originAirport.toUpperCase(),
+    destinationAirport: itinerary.destinationAirport.toUpperCase(),
+    departureAt: itinerary.departureAt ?? null,
+    arrivalAt: itinerary.arrivalAt ?? null,
+    verificationStatus: itinerary.verificationStatus,
+    verificationMethod: itinerary.verificationMethod ?? null,
+    itineraryStatus: itinerary.itineraryStatus,
+    isVisible: itinerary.isVisible,
+    verifiedAt: itinerary.verifiedAt ?? null,
+    lastOutcome: keepHints ? previous?.lastOutcome : undefined,
+    lastReasonCode: keepHints ? previous?.lastReasonCode : undefined,
+    lastMismatchedFields: keepHints
+      ? (previous?.lastMismatchedFields ?? [])
+      : [],
+  };
+}
+
+export function mergeServerItineraries(
+  serverItems: ItineraryResponse[],
+  previous: SavedTripRecord[] = [],
+): SavedTripRecord[] {
+  const previousById = new Map<number, SavedTripRecord>();
+  const previousByFlight = new Map<string, SavedTripRecord>();
+
+  for (const record of previous) {
+    previousById.set(record.itineraryId, record);
+    previousByFlight.set(buildFlightIdentityKey(record), record);
+  }
+
+  return serverItems.map((item) => {
+    const prev =
+      previousById.get(item.id) ??
+      previousByFlight.get(buildFlightIdentityKey(item));
+    return itineraryToSavedTripRecord(item, prev);
+  });
 }
 
 export function upsertSavedTrip(

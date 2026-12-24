@@ -6,6 +6,7 @@ import {
   formatMismatchSummary,
   isFlightIdentityMatched,
   mapVerifyErrorMessage,
+  mergeServerItineraries,
   upsertSavedTrip,
   validateTicketFile,
 } from "./verification";
@@ -143,5 +144,78 @@ describe("verification helpers", () => {
     expect(afterFailedRetry).toHaveLength(1);
     expect(afterFailedRetry[0].verificationStatus).toBe("DOCUMENT_MATCHED");
     expect(afterFailedRetry[0].isVisible).toBe(true);
+  });
+
+  it("merges GET /api/v1/itineraries responses while retaining mismatch hints only until matched", () => {
+    const previous = upsertSavedTrip([], {
+      itineraryId: 501,
+      flightId: 101,
+      flightNumber: "6E3451",
+      originAirport: "BLR",
+      destinationAirport: "CCU",
+      departureDate: "2026-12-25",
+      verificationStatus: "UNVERIFIED",
+      itineraryStatus: "ACTIVE",
+      isVisible: false,
+      alreadyRegistered: false,
+      verificationOutcome: "REJECTED",
+      reasonCode: "NO_BARCODE_FOUND",
+      mismatchedFields: ["flightNumber"],
+    });
+
+    const stillUnverified = mergeServerItineraries(
+      [
+        {
+          id: 501,
+          flightId: 101,
+          flightNumber: "6e3451",
+          departureDate: "2026-12-25",
+          originAirport: "blr",
+          destinationAirport: "ccu",
+          departureAt: "2026-12-25T07:05:00Z",
+          arrivalAt: "2026-12-25T09:40:00Z",
+          verificationStatus: "UNVERIFIED",
+          itineraryStatus: "ACTIVE",
+          isVisible: false,
+        },
+      ],
+      previous,
+    );
+
+    expect(stillUnverified).toHaveLength(1);
+    expect(stillUnverified[0]).toMatchObject({
+      itineraryId: 501,
+      flightNumber: "6E3451",
+      originAirport: "BLR",
+      destinationAirport: "CCU",
+      departureAt: "2026-12-25T07:05:00Z",
+      lastReasonCode: "NO_BARCODE_FOUND",
+      lastMismatchedFields: ["flightNumber"],
+    });
+
+    const nowMatched = mergeServerItineraries(
+      [
+        {
+          id: 501,
+          flightId: 101,
+          flightNumber: "6E3451",
+          departureDate: "2026-12-25",
+          originAirport: "BLR",
+          destinationAirport: "CCU",
+          verificationStatus: "DOCUMENT_MATCHED",
+          verificationMethod: "BARCODE",
+          itineraryStatus: "ACTIVE",
+          isVisible: true,
+        },
+      ],
+      stillUnverified,
+    );
+
+    expect(nowMatched[0]).toMatchObject({
+      verificationStatus: "DOCUMENT_MATCHED",
+      isVisible: true,
+      lastReasonCode: undefined,
+      lastMismatchedFields: [],
+    });
   });
 });

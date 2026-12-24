@@ -47,6 +47,25 @@ export interface VerifyItineraryResponse {
   mismatchedFields?: string[] | null;
 }
 
+export interface ItineraryResponse {
+  id: number;
+  flightId: number;
+  flightNumber: string;
+  departureDate: string;
+  originAirport: string;
+  destinationAirport: string;
+  departureAt?: string | null;
+  arrivalAt?: string | null;
+  verificationStatus: VerificationStatus;
+  verificationMethod?: VerificationMethod | null;
+  itineraryStatus: ItineraryStatus;
+  isVisible: boolean;
+  verifiedAt?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  alreadyRegistered?: boolean;
+}
+
 export interface SavedTripRecord {
   itineraryId: number;
   flightId: number;
@@ -54,6 +73,8 @@ export interface SavedTripRecord {
   departureDate: string;
   originAirport: string;
   destinationAirport: string;
+  departureAt?: string | null;
+  arrivalAt?: string | null;
   verificationStatus: VerificationStatus;
   verificationMethod?: VerificationMethod | null;
   itineraryStatus: ItineraryStatus;

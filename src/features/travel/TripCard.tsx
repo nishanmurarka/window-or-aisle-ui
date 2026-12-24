@@ -14,8 +14,8 @@ interface TripCardProps {
 
 export function TripCard({ trip, onVerifyClick }: TripCardProps) {
   const isMatched = isFlightIdentityMatched(trip.verificationStatus);
-  const isInactive =
-    trip.itineraryStatus === "CANCELLED" || trip.itineraryStatus === "COMPLETED";
+  const isCancelled = trip.itineraryStatus === "CANCELLED";
+  const isCompleted = trip.itineraryStatus === "COMPLETED";
 
   const mismatchNote = !isMatched
     ? formatMismatchSummary({
@@ -59,8 +59,18 @@ export function TripCard({ trip, onVerifyClick }: TripCardProps) {
         </div>
       }
       stub={
-        isInactive ? (
+        isCancelled ? (
           <span className="pass-flight mono">{trip.itineraryStatus}</span>
+        ) : isCompleted ? (
+          <>
+            <span className="pass-flight mono">
+              {isMatched ? "COMPLETED" : "LOCKED"}
+            </span>
+            <Link to={`/?${exploreSearch}`} className="btn btn--secondary btn--sm">
+              <Icon name={isMatched ? "arrow-right" : "lock"} size={13} />
+              <span>View travellers</span>
+            </Link>
+          </>
         ) : isMatched ? (
           <>
             <span className="pass-flight mono">MATCHED</span>
@@ -72,16 +82,22 @@ export function TripCard({ trip, onVerifyClick }: TripCardProps) {
         ) : (
           <>
             <span className="pass-flight mono">PRIVATE</span>
-            {onVerifyClick && (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => onVerifyClick(trip)}
-              >
-                <Icon name="ticket" size={14} />
-                <span>Verify ticket</span>
-              </Button>
-            )}
+            <div className="trip-card__actions">
+              {onVerifyClick && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => onVerifyClick(trip)}
+                >
+                  <Icon name="ticket" size={14} />
+                  <span>Verify ticket</span>
+                </Button>
+              )}
+              <Link to={`/?${exploreSearch}`} className="btn btn--secondary btn--sm">
+                <Icon name="lock" size={13} />
+                <span>View travellers</span>
+              </Link>
+            </div>
           </>
         )
       }

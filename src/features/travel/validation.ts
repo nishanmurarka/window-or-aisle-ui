@@ -18,14 +18,10 @@ export function getTodayIsoDate(now = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
-export function isValidDepartureDate(
-  departureDate: string,
-  todayIso = getTodayIsoDate(),
-): boolean {
+export function isValidDepartureDate(departureDate: string): boolean {
   if (!DATE_REGEX.test(departureDate)) return false;
   const parsed = new Date(`${departureDate}T00:00:00`);
-  if (!Number.isFinite(parsed.getTime())) return false;
-  return departureDate >= todayIso;
+  return Number.isFinite(parsed.getTime());
 }
 
 export function isRouteSearchValid(
@@ -33,13 +29,12 @@ export function isRouteSearchValid(
     FlightSearchFormValues,
     "originAirport" | "destinationAirport" | "departureDate"
   >,
-  todayIso = getTodayIsoDate(),
 ): boolean {
   return (
     IATA_REGEX.test(values.originAirport) &&
     IATA_REGEX.test(values.destinationAirport) &&
     values.originAirport !== values.destinationAirport &&
-    isValidDepartureDate(values.departureDate, todayIso)
+    isValidDepartureDate(values.departureDate)
   );
 }
 
@@ -48,22 +43,20 @@ export function isFlightNumberSearchValid(
     FlightSearchFormValues,
     "airlineCode" | "flightNumber" | "departureDate"
   >,
-  todayIso = getTodayIsoDate(),
 ): boolean {
   return (
     AIRLINE_REGEX.test(values.airlineCode) &&
     FLIGHT_NUMBER_REGEX.test(values.flightNumber) &&
-    isValidDepartureDate(values.departureDate, todayIso)
+    isValidDepartureDate(values.departureDate)
   );
 }
 
 export function isFlightSearchFormValid(
   values: FlightSearchFormValues,
-  todayIso = getTodayIsoDate(),
 ): boolean {
   return values.mode === "route"
-    ? isRouteSearchValid(values, todayIso)
-    : isFlightNumberSearchValid(values, todayIso);
+    ? isRouteSearchValid(values)
+    : isFlightNumberSearchValid(values);
 }
 
 export function toFlightSearchParams(

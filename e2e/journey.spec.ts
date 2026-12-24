@@ -11,6 +11,7 @@ test("mobile onboarding, failed save, airport autocomplete, gated verification, 
     airportsFetchCount = 0,
     verifyAttempt = 0,
     returnTravellers = true;
+  let savedItineraries: Array<Record<string, unknown>> = [];
 
   await page.route("**/api/v1/**", async (route) => {
     const parsedUrl = new URL(route.request().url());
@@ -192,6 +193,19 @@ test("mobile onboarding, failed save, airport autocomplete, gated verification, 
         expect(query.get("departureDate")).toBe("2099-12-25");
         verifyAttempt += 1;
         if (verifyAttempt === 1) {
+          savedItineraries = [
+            {
+              id: 501,
+              flightId: 101,
+              flightNumber: "6E930",
+              originAirport: "DEL",
+              destinationAirport: "CCU",
+              departureDate: "2099-12-25",
+              verificationStatus: "UNVERIFIED",
+              itineraryStatus: "ACTIVE",
+              isVisible: false,
+            },
+          ];
           return reply(201, {
             itineraryId: 501,
             flightId: 101,
@@ -207,6 +221,20 @@ test("mobile onboarding, failed save, airport autocomplete, gated verification, 
             mismatchedFields: ["flightNumber"],
           });
         }
+        savedItineraries = [
+          {
+            id: 501,
+            flightId: 101,
+            flightNumber: "6E930",
+            originAirport: "DEL",
+            destinationAirport: "CCU",
+            departureDate: "2099-12-25",
+            verificationStatus: "DOCUMENT_MATCHED",
+            verificationMethod: "BARCODE",
+            itineraryStatus: "ACTIVE",
+            isVisible: true,
+          },
+        ];
         return reply(200, {
           itineraryId: 501,
           flightId: 101,
@@ -223,6 +251,12 @@ test("mobile onboarding, failed save, airport autocomplete, gated verification, 
         });
       }
       case "/api/v1/itineraries":
+        if (route.request().method() === "GET") {
+          expect(route.request().headers().authorization).toBe(
+            "Bearer test-token",
+          );
+          return reply(200, savedItineraries);
+        }
         throw new Error("Should not call POST /api/v1/itineraries after verify");
       case "/api/v1/auth/logout":
         signedIn = false;
@@ -281,7 +315,17 @@ test("mobile onboarding, failed save, airport autocomplete, gated verification, 
   ).toBeVisible();
   await page.getByRole("link", { name: "Later in My Trips" }).click();
 
-  // My Trips shows UNVERIFIED trip under "Needs verification" and lets user retry in place
+  // My Trips shows UNVERIFIED trip from GET /api/v1/itineraries
+  await expect(
+    page.getByRole("heading", { name: "Needs verification" }),
+  ).toBeVisible();
+  // Clicking "View travellers" on an unverified trip calls GET /api/v1/travellers and stays locked
+  await page.getByRole("link", { name: "View travellers" }).click();
+  await expect(page.getByText("Anonymous traveller")).toBeVisible();
+  await expect(page.getByText("N,24")).toHaveCount(0);
+  await expect(page.getByText("Female · Engineer")).toHaveCount(0);
+  await page.getByRole("link", { name: "My Trips", exact: true }).click();
+
   await expect(
     page.getByRole("heading", { name: "Needs verification" }),
   ).toBeVisible();

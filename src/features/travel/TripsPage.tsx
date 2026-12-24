@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { SavedTripRecord } from "@/types/travel";
-import { EmptyState, Icon } from "@/components";
+import {
+  Button,
+  EmptyState,
+  Icon,
+  Problem,
+  TravellerSkeletonGrid,
+} from "@/components";
 import { TripCard } from "./TripCard";
 import { useSavedTrips } from "./useSavedTrips";
 import { isFlightIdentityMatched } from "./verification";
@@ -37,22 +43,30 @@ export function TripsPage({ userId }: { userId: string }) {
           <span className="eyebrow">Itineraries</span>
           <h1 className="travel-hero__title">My Trips</h1>
           <p className="section-subtitle" style={{ maxWidth: "58ch" }}>
-            Trips persisted through ticket verification appear here. Search-only
-            flights are not saved.
+            Your registered and verified trips appear here. Match your ticket to
+            unlock full fellow-traveller details.
           </p>
         </header>
 
-        <div className="alert alert--info" role="status">
-          <Icon name="info" size={17} />
-          <span>
-            Showing server-confirmed verification records from this browser
-            session. Reloading will not list older saved trips until{" "}
-            <code className="mono">GET /api/v1/itineraries</code> is added on the
-            backend.
-          </span>
-        </div>
-
-        {trips.length === 0 ? (
+        {tripsQuery.isLoading ? (
+          <TravellerSkeletonGrid />
+        ) : tripsQuery.isError ? (
+          <div className="stack-sm">
+            <Problem
+              error={tripsQuery.error}
+              message="Could not load your saved trips. Please try again."
+            />
+            <div>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void tripsQuery.refetch()}
+              >
+                <span>Retry</span>
+              </Button>
+            </div>
+          </div>
+        ) : trips.length === 0 ? (
           <EmptyState
             title="No verified or pending trips yet"
             description="Search for a flight on Explore and upload your boarding pass to match and save your trip."
@@ -81,7 +95,8 @@ export function TripsPage({ userId }: { userId: string }) {
                 <h2 className="trips-section__title">Needs verification</h2>
                 <p style={{ fontSize: "var(--text-sm)", color: "var(--ink-muted)" }}>
                   Privately saved itineraries whose ticket didn&apos;t match yet.
-                  Other travellers cannot see these trips.
+                  Other travellers cannot see these trips, and fellow-traveller
+                  details remain locked until verified.
                 </p>
                 <div className="grid-3">
                   {needsVerification.map((trip) => (

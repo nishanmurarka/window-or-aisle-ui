@@ -12,13 +12,12 @@ import {
 } from "./validation";
 
 describe("travel validation", () => {
-  const today = "2026-12-23";
-
-  it("validates departure dates against today", () => {
-    expect(isValidDepartureDate("", today)).toBe(false);
-    expect(isValidDepartureDate("2026-12-22", today)).toBe(false);
-    expect(isValidDepartureDate("2026-12-23", today)).toBe(true);
-    expect(isValidDepartureDate("2026-12-25", today)).toBe(true);
+  it("validates departure date format while temporarily allowing past dates", () => {
+    expect(isValidDepartureDate("")).toBe(false);
+    expect(isValidDepartureDate("not-a-date")).toBe(false);
+    expect(isValidDepartureDate("2026-12-22")).toBe(true);
+    expect(isValidDepartureDate("2026-12-23")).toBe(true);
+    expect(isValidDepartureDate("2026-12-25")).toBe(true);
   });
 
   it("validates route search mode requiring distinct airports and date", () => {
@@ -31,13 +30,11 @@ describe("travel validation", () => {
       departureDate: "2026-12-25",
     };
 
-    expect(isFlightSearchFormValid(base, today)).toBe(true);
-    expect(
-      isFlightSearchFormValid({ ...base, destinationAirport: "DEL" }, today),
-    ).toBe(false);
-    expect(isFlightSearchFormValid({ ...base, departureDate: "" }, today)).toBe(
+    expect(isFlightSearchFormValid(base)).toBe(true);
+    expect(isFlightSearchFormValid({ ...base, destinationAirport: "DEL" })).toBe(
       false,
     );
+    expect(isFlightSearchFormValid({ ...base, departureDate: "" })).toBe(false);
   });
 
   it("validates flight number search mode requiring code, number, and date", () => {
@@ -50,16 +47,10 @@ describe("travel validation", () => {
       departureDate: "2026-12-25",
     };
 
-    expect(isFlightSearchFormValid(base, today)).toBe(true);
-    expect(isFlightSearchFormValid({ ...base, flightNumber: "" }, today)).toBe(
-      false,
-    );
-    expect(isFlightSearchFormValid({ ...base, airlineCode: "A" }, today)).toBe(
-      false,
-    );
-    expect(isFlightSearchFormValid({ ...base, departureDate: "" }, today)).toBe(
-      false,
-    );
+    expect(isFlightSearchFormValid(base)).toBe(true);
+    expect(isFlightSearchFormValid({ ...base, flightNumber: "" })).toBe(false);
+    expect(isFlightSearchFormValid({ ...base, airlineCode: "A" })).toBe(false);
+    expect(isFlightSearchFormValid({ ...base, departureDate: "" })).toBe(false);
   });
 
   it("builds exact flight search query strings matching the API contract", () => {

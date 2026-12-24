@@ -3,6 +3,7 @@ import type {
   FlightIdentity,
   FlightSearchParams,
   FlightSearchResult,
+  ItineraryResponse,
   TravellerDiscoveryParams,
   TravellerDiscoveryResponse,
   VerifyItineraryResponse,
@@ -43,6 +44,10 @@ export async function searchFlights(
       departureDate: params.departureDate,
     })),
   };
+}
+
+export function fetchItineraries(): Promise<ItineraryResponse[]> {
+  return authenticatedRequest<ItineraryResponse[]>("/itineraries", "GET");
 }
 
 export function discoverTravellers(

@@ -35,9 +35,7 @@ import { VerifyTripDialog } from "./VerifyTripDialog";
 import {
   flightToDiscoveryParams,
   formatCanonicalFlightNumber,
-  getTodayIsoDate,
   isFlightSearchFormValid,
-  isValidDepartureDate,
   toFlightSearchParams,
 } from "./validation";
 
@@ -121,7 +119,6 @@ export function TravelPage({
   const shouldScrollToTravellersRef = useRef(false);
   const activeTravellerRequestKeyRef = useRef<string>("");
   const deepLinkHandledRef = useRef<string>("");
-  const today = getTodayIsoDate();
 
   const flightsMutation = useMutation({
     mutationFn: (values: FlightSearchFormValues) =>
@@ -203,9 +200,7 @@ export function TravelPage({
     form.mode === "route" &&
     Boolean(form.originAirport) &&
     form.originAirport === form.destinationAirport;
-  const pastDate =
-    Boolean(form.departureDate) && !isValidDepartureDate(form.departureDate, today);
-  const formValid = isFlightSearchFormValid(form, today);
+  const formValid = isFlightSearchFormValid(form);
 
   const allFlights = flightsMutation.data?.flights ?? [];
   const operatingFlights = allFlights.filter((flight) => !flight.isCodeshare);
@@ -496,7 +491,6 @@ export function TravelPage({
                   label="Departure date"
                   icon="calendar"
                   type="date"
-                  min={today}
                   required
                   value={form.departureDate}
                   onChange={(e) => updateField("departureDate", e.target.value)}
@@ -533,7 +527,6 @@ export function TravelPage({
                   label="Departure date"
                   icon="calendar"
                   type="date"
-                  min={today}
                   required
                   value={form.departureDate}
                   onChange={(e) => updateField("departureDate", e.target.value)}
@@ -543,9 +536,6 @@ export function TravelPage({
             )}
 
             {sameAirport && <Problem message="Choose two different airports." />}
-            {pastDate && (
-              <Problem message="Choose today or a future departure date." />
-            )}
 
             <div className="route-console__footer">
               <div className="route-indicator" aria-hidden="true">
