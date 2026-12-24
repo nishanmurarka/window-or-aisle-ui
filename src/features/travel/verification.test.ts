@@ -3,8 +3,10 @@ import { ApiError } from "@/lib/api-error";
 import {
   MAX_TICKET_FILE_BYTES,
   buildFlightIdentityKey,
+  canUnlockTravellers,
   formatMismatchSummary,
   isFlightIdentityMatched,
+  isFullTravellerSummary,
   mapVerifyErrorMessage,
   mergeServerItineraries,
   upsertSavedTrip,
@@ -43,6 +45,71 @@ describe("verification helpers", () => {
     expect(isFlightIdentityMatched("PENDING")).toBe(false);
     expect(isFlightIdentityMatched("REJECTED")).toBe(false);
     expect(isFlightIdentityMatched(undefined)).toBe(false);
+  });
+
+  it("allows unlocking travellers only for ACTIVE matched itineraries", () => {
+    expect(
+      canUnlockTravellers({
+        itineraryStatus: "ACTIVE",
+        verificationStatus: "DOCUMENT_MATCHED",
+      }),
+    ).toBe(true);
+    expect(
+      canUnlockTravellers({
+        itineraryStatus: "ACTIVE",
+        verificationStatus: "VERIFIED",
+      }),
+    ).toBe(true);
+    expect(
+      canUnlockTravellers({
+        itineraryStatus: "COMPLETED",
+        verificationStatus: "DOCUMENT_MATCHED",
+      }),
+    ).toBe(false);
+    expect(
+      canUnlockTravellers({
+        itineraryStatus: "CANCELLED",
+        verificationStatus: "VERIFIED",
+      }),
+    ).toBe(false);
+    expect(
+      canUnlockTravellers({
+        itineraryStatus: "ACTIVE",
+        verificationStatus: "UNVERIFIED",
+      }),
+    ).toBe(false);
+    expect(canUnlockTravellers(null)).toBe(false);
+  });
+
+  it("distinguishes full TravellerSummary from LimitedTravellerSummary by userId", () => {
+    expect(
+      isFullTravellerSummary({
+        userId: "11111111-1111-1111-1111-111111111111",
+        name: "Neha Sharma",
+        age: 24,
+        profession: "Engineer",
+        gender: "Female",
+        verificationStatus: "DOCUMENT_MATCHED",
+      }),
+    ).toBe(true);
+
+    expect(
+      isFullTravellerSummary({
+        name: "Neha Sharma",
+        age: 24,
+        profession: "Engineer",
+      }),
+    ).toBe(false);
+
+    expect(
+      isFullTravellerSummary({
+        userId: "  ",
+        name: "Neha Sharma",
+        age: 24,
+        profession: "Engineer",
+        verificationStatus: "UNVERIFIED",
+      }),
+    ).toBe(false);
   });
 
   it("builds normalized canonical flight identity keys", () => {

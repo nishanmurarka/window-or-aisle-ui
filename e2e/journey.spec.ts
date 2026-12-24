@@ -10,7 +10,8 @@ test("mobile onboarding, failed save, airport autocomplete, gated verification, 
     failRefresh = false,
     airportsFetchCount = 0,
     verifyAttempt = 0,
-    returnTravellers = true;
+    returnTravellers = true,
+    itinerariesFetchCount = 0;
   let savedItineraries: Array<Record<string, unknown>> = [];
 
   await page.route("**/api/v1/**", async (route) => {
@@ -159,22 +160,34 @@ test("mobile onboarding, failed save, airport autocomplete, gated verification, 
         expect(query.get("departureDate")).toBe("2099-12-25");
         expect(query.get("originAirport")).toBe("DEL");
         expect(query.get("destinationAirport")).toBe("CCU");
+        const isTripMatched = savedItineraries.some(
+          (item) =>
+            item.itineraryStatus === "ACTIVE" &&
+            (item.verificationStatus === "DOCUMENT_MATCHED" ||
+              item.verificationStatus === "VERIFIED"),
+        );
         return reply(200, {
           travellers: returnTravellers
             ? [
-                {
-                  userId: "u-neha",
-                  name: "Neha Sharma",
-                  age: 24,
-                  gender: "Female",
-                  profession: "Engineer",
-                  verificationStatus: "DOCUMENT_MATCHED",
-                  interests: ["Coffee", "Music"],
-                },
+                isTripMatched
+                  ? {
+                      userId: "u-neha",
+                      name: "Neha Sharma",
+                      age: 24,
+                      gender: "Female",
+                      profession: "Engineer",
+                      verificationStatus: "DOCUMENT_MATCHED",
+                      interests: ["Coffee", "Music"],
+                    }
+                  : {
+                      name: "Neha Sharma",
+                      age: 24,
+                      profession: "Engineer",
+                    },
               ]
             : [],
           limit: 50,
-          hasNext: false,
+          hasNext: isTripMatched,
           nextCursor: null,
         });
       }
@@ -252,6 +265,7 @@ test("mobile onboarding, failed save, airport autocomplete, gated verification, 
       }
       case "/api/v1/itineraries":
         if (route.request().method() === "GET") {
+          itinerariesFetchCount += 1;
           expect(route.request().headers().authorization).toBe(
             "Bearer test-token",
           );
@@ -324,7 +338,44 @@ test("mobile onboarding, failed save, airport autocomplete, gated verification, 
   await expect(page.getByText("Anonymous traveller")).toBeVisible();
   await expect(page.getByText("N,24")).toHaveCount(0);
   await expect(page.getByText("Female · Engineer")).toHaveCount(0);
-  await page.getByRole("link", { name: "My Trips", exact: true }).click();
+
+  // Simulate background verification without manually refreshing My Trips cache:
+  // re-checking travellers unlocks immediately and triggers a GET /api/v1/itineraries refresh
+  const fetchesBeforeBgVerify = itinerariesFetchCount;
+  savedItineraries = [
+    {
+      id: 501,
+      flightId: 101,
+      flightNumber: "6E930",
+      originAirport: "DEL",
+      destinationAirport: "CCU",
+      departureDate: "2099-12-25",
+      verificationStatus: "DOCUMENT_MATCHED",
+      verificationMethod: "BARCODE",
+      itineraryStatus: "ACTIVE",
+      isVisible: true,
+    },
+  ];
+  await page.getByRole("button", { name: "Search flights" }).click();
+  await page.getByRole("button", { name: "Find Fellow Travelers" }).click();
+  await expect(page.getByRole("heading", { name: "N,24" })).toBeVisible();
+  await expect.poll(() => itinerariesFetchCount).toBeGreaterThan(fetchesBeforeBgVerify);
+
+  // Restore UNVERIFIED state for the in-app retry verification assertions below
+  savedItineraries = [
+    {
+      id: 501,
+      flightId: 101,
+      flightNumber: "6E930",
+      originAirport: "DEL",
+      destinationAirport: "CCU",
+      departureDate: "2099-12-25",
+      verificationStatus: "UNVERIFIED",
+      itineraryStatus: "ACTIVE",
+      isVisible: false,
+    },
+  ];
+  await page.goto("/trips");
 
   await expect(
     page.getByRole("heading", { name: "Needs verification" }),

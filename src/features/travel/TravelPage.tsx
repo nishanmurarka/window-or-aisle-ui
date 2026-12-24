@@ -7,7 +7,7 @@ import type {
   FlightOption,
   FlightSearchFormValues,
   FlightSearchMode,
-  Traveller,
+  TravellerView,
 } from "@/types/travel";
 import {
   AirportAutocomplete,
@@ -28,8 +28,10 @@ import { useAirports } from "./useAirports";
 import { useSavedTrips } from "./useSavedTrips";
 import {
   buildFlightIdentityKey,
+  canUnlockTravellers,
   findTripForFlight,
   isFlightIdentityMatched,
+  isFullTravellerSummary,
 } from "./verification";
 import { VerifyTripDialog } from "./VerifyTripDialog";
 import {
@@ -108,9 +110,9 @@ export function TravelPage({
     useState<FlightIdentity | null>(null);
   const [showCodeshares, setShowCodeshares] = useState(false);
   const [verifyDialogOpen, setVerifyDialogOpen] = useState(false);
-  const [discoveredTravellers, setDiscoveredTravellers] = useState<Traveller[]>(
-    [],
-  );
+  const [discoveredTravellers, setDiscoveredTravellers] = useState<
+    TravellerView[]
+  >([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMoreTravellers, setHasMoreTravellers] = useState(false);
   const [hasSearchedTravellers, setHasSearchedTravellers] = useState(false);
@@ -155,23 +157,35 @@ export function TravelPage({
         if (!variables.afterUserId) {
           return batch;
         }
-        const seen = new Set(prev.map((item) => item.userId));
-        const appended = batch.filter((item) => !seen.has(item.userId));
+        const seen = new Set(
+          prev.filter(isFullTravellerSummary).map((item) => item.userId),
+        );
+        const appended = batch.filter(
+          (item) => !isFullTravellerSummary(item) || !seen.has(item.userId),
+        );
         return [...prev, ...appended];
       });
 
-      // Mirror in scoped query cache for clean account+flight+scope isolation
+      // Treat the server's actual response shape as authoritative for access scope
+      const hasFullProfiles = batch.some(isFullTravellerSummary);
       const matchedTrip = findTripForFlight(
         queryClient.getQueryData(queryKeys.myTrips(userId)) ?? [],
         variables.identity,
       );
-      const scope = isFlightIdentityMatched(matchedTrip?.verificationStatus)
-        ? "matched"
-        : "preview";
+      const tripMatchedInCache = canUnlockTravellers(matchedTrip);
+      const scope =
+        hasFullProfiles || tripMatchedInCache ? "matched" : "preview";
       queryClient.setQueryData(
         queryKeys.travellers(userId, variables.identity, scope),
         batch,
       );
+
+      // If verification finished in the background, refresh cached My Trips right away
+      if (hasFullProfiles && !tripMatchedInCache) {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.myTrips(userId),
+        });
+      }
 
       if (!variables.afterUserId) {
         shouldScrollToTravellersRef.current = true;

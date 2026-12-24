@@ -96,8 +96,16 @@ export interface Traveller {
   interests?: string[] | null;
 }
 
+export interface LimitedTraveller {
+  name: string;
+  profession: string;
+  age?: number | null;
+}
+
+export type TravellerView = Traveller | LimitedTraveller;
+
 export interface TravellerDiscoveryResponse {
-  travellers: Traveller[];
+  travellers: TravellerView[];
   limit: number;
   hasNext: boolean;
   nextCursor: string | null;

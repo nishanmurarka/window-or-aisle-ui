@@ -2,8 +2,8 @@ import { Link } from "react-router-dom";
 import type { SavedTripRecord } from "@/types/travel";
 import { BoardingPass, Button, Icon } from "@/components";
 import {
+  canUnlockTravellers,
   formatMismatchSummary,
-  isFlightIdentityMatched,
 } from "./verification";
 import { VerificationStatusBadge } from "./VerificationStatusBadge";
 
@@ -13,16 +13,17 @@ interface TripCardProps {
 }
 
 export function TripCard({ trip, onVerifyClick }: TripCardProps) {
-  const isMatched = isFlightIdentityMatched(trip.verificationStatus);
+  const canUnlock = canUnlockTravellers(trip);
   const isCancelled = trip.itineraryStatus === "CANCELLED";
   const isCompleted = trip.itineraryStatus === "COMPLETED";
 
-  const mismatchNote = !isMatched
-    ? formatMismatchSummary({
-        mismatchedFields: trip.lastMismatchedFields,
-        reasonCode: trip.lastReasonCode,
-      })
-    : null;
+  const mismatchNote =
+    !isCancelled && !isCompleted && !canUnlock
+      ? formatMismatchSummary({
+          mismatchedFields: trip.lastMismatchedFields,
+          reasonCode: trip.lastReasonCode,
+        })
+      : null;
 
   const exploreSearch = new URLSearchParams({
     flightNumber: trip.flightNumber,
@@ -63,15 +64,13 @@ export function TripCard({ trip, onVerifyClick }: TripCardProps) {
           <span className="pass-flight mono">{trip.itineraryStatus}</span>
         ) : isCompleted ? (
           <>
-            <span className="pass-flight mono">
-              {isMatched ? "COMPLETED" : "LOCKED"}
-            </span>
+            <span className="pass-flight mono">COMPLETED</span>
             <Link to={`/?${exploreSearch}`} className="btn btn--secondary btn--sm">
-              <Icon name={isMatched ? "arrow-right" : "lock"} size={13} />
+              <Icon name="lock" size={13} />
               <span>View travellers</span>
             </Link>
           </>
-        ) : isMatched ? (
+        ) : canUnlock ? (
           <>
             <span className="pass-flight mono">MATCHED</span>
             <Link to={`/?${exploreSearch}`} className="btn btn--secondary btn--sm">

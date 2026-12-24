@@ -72,6 +72,18 @@ describe("TripsPage", () => {
         itineraryStatus: "CANCELLED",
         isVisible: false,
       },
+      {
+        id: 4,
+        flightId: 14,
+        flightNumber: "6E5191",
+        departureDate: "2026-10-15",
+        originAirport: "DEL",
+        destinationAirport: "BLR",
+        verificationStatus: "DOCUMENT_MATCHED",
+        verificationMethod: "BARCODE",
+        itineraryStatus: "COMPLETED",
+        isVisible: true,
+      },
     ]);
 
     renderTrips();
@@ -87,9 +99,12 @@ describe("TripsPage", () => {
     expect(screen.getByRole("heading", { name: "Past & cancelled" })).toBeTruthy();
 
     const viewLinks = screen.getAllByRole("link", { name: /View travellers/i });
-    expect(viewLinks).toHaveLength(2);
+    expect(viewLinks).toHaveLength(3);
     expect(viewLinks[0].getAttribute("href")).toContain("flightNumber=6E930");
     expect(viewLinks[1].getAttribute("href")).toContain("flightNumber=AI9533");
+    expect(viewLinks[2].getAttribute("href")).toContain("flightNumber=6E5191");
+    // Only the ACTIVE matched trip uses MATCHED stub label; COMPLETED matched stays COMPLETED
+    expect(screen.getAllByText("MATCHED")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Verify ticket" })).toBeTruthy();
   });
 

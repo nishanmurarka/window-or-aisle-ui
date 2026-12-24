@@ -2,6 +2,8 @@ import type {
   FlightIdentity,
   ItineraryResponse,
   SavedTripRecord,
+  Traveller,
+  TravellerView,
   VerificationStatus,
   VerifyItineraryResponse,
 } from "@/types/travel";
@@ -28,6 +30,28 @@ export function isFlightIdentityMatched(
   status: VerificationStatus | undefined | null,
 ): boolean {
   return status === "DOCUMENT_MATCHED" || status === "VERIFIED";
+}
+
+export function canUnlockTravellers(
+  trip:
+    | Pick<SavedTripRecord, "itineraryStatus" | "verificationStatus">
+    | null
+    | undefined,
+): boolean {
+  return (
+    Boolean(trip) &&
+    trip!.itineraryStatus === "ACTIVE" &&
+    isFlightIdentityMatched(trip!.verificationStatus)
+  );
+}
+
+export function isFullTravellerSummary(
+  traveller: TravellerView,
+): traveller is Traveller {
+  return (
+    typeof (traveller as Traveller).userId === "string" &&
+    (traveller as Traveller).userId.trim().length > 0
+  );
 }
 
 export function validateTicketFile(file: File | null): string | null {

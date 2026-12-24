@@ -2,19 +2,19 @@ import { useState, type RefObject } from "react";
 import type {
   FlightIdentity,
   SavedTripRecord,
-  Traveller,
+  TravellerView,
 } from "@/types/travel";
 import { Button, EmptyState } from "@/components";
 import { TravellerCard } from "./TravellerCard";
 import { TravellerPreviewCard } from "./TravellerPreviewCard";
 import { TripVerificationBanner } from "./TripVerificationBanner";
-import { isFlightIdentityMatched } from "./verification";
+import { isFullTravellerSummary } from "./verification";
 
 interface TravellerResultsProps {
   sectionRef: RefObject<HTMLElement | null>;
   flight: FlightIdentity | null;
   trip: SavedTripRecord | null;
-  travellers: Traveller[];
+  travellers: TravellerView[];
   hasMore: boolean;
   isLoadingMore: boolean;
   onLoadMore: () => void;
@@ -31,7 +31,7 @@ export function TravellerResults({
   onLoadMore,
   onVerifyClick,
 }: TravellerResultsProps) {
-  const isMatched = isFlightIdentityMatched(trip?.verificationStatus);
+  const hasFullProfiles = travellers.some(isFullTravellerSummary);
   const [expandedNotice, setExpandedNotice] = useState(false);
 
   return (
@@ -50,6 +50,7 @@ export function TravellerResults({
       <TripVerificationBanner
         trip={trip}
         travellerCount={travellers.length}
+        unlockedByServer={hasFullProfiles}
         onVerifyClick={onVerifyClick}
       />
 
@@ -62,16 +63,23 @@ export function TravellerResults({
               : "No visible travellers are listed on this flight right now."
           }
         />
-      ) : isMatched ? (
+      ) : hasFullProfiles ? (
         <>
           <div className="grid-3">
-            {travellers.map((traveller, index) => (
-              <TravellerCard
-                key={traveller.userId}
-                traveller={traveller}
-                index={index}
-              />
-            ))}
+            {travellers.map((traveller, index) =>
+              isFullTravellerSummary(traveller) ? (
+                <TravellerCard
+                  key={traveller.userId}
+                  traveller={traveller}
+                  index={index}
+                />
+              ) : (
+                <TravellerPreviewCard
+                  key={`preview-${index}`}
+                  onUnlockClick={onVerifyClick}
+                />
+              ),
+            )}
           </div>
           <p className="results-footnote">
             {expandedNotice
@@ -102,7 +110,7 @@ export function TravellerResults({
         </div>
       )}
 
-      {isMatched && hasMore && (
+      {hasFullProfiles && hasMore && (
         <div className="pagination" style={{ justifyContent: "center" }}>
           <Button
             variant="secondary"
