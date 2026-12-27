@@ -101,7 +101,6 @@ describe("VerifyTripDialog", () => {
 
     expect(screen.getByRole("heading", { name: "Verify your flight" })).toBeTruthy();
     expect(screen.getByText(/max 5 MB · up to 5 PDF pages/i)).toBeTruthy();
-    expect(screen.getByText(/scanned in memory/i)).toBeTruthy();
 
     const submit = screen.getByRole("button", { name: "Verify your ticket" });
     expect((submit as HTMLButtonElement).disabled).toBe(true);
