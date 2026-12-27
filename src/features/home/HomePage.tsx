@@ -170,26 +170,7 @@ export function HomePage({
                         {schedule.label}
                       </p>
                     </div>
-
-                    {travellerCount !== undefined && (
-                      <div className="hero-journey__count-box">
-                        <span className="hero-journey__count mono">
-                          {travellerCount}
-                        </span>
-                        <span className="hero-journey__count-label">
-                          {travellerCount === 1
-                            ? "person visible"
-                            : "people visible"}
-                        </span>
-                      </div>
-                    )}
                   </div>
-
-                  {travellerCount === 0 && (
-                    <p className="hero-journey__empty-note">
-                      Nobody here yet. Eligible visible accounts only.
-                    </p>
-                  )}
 
                   <div className="hero-journey__ctas">
                     {matched ? (
@@ -214,6 +195,23 @@ export function HomePage({
                           <span>View flight</span>
                         </Link>
                       </>
+                    )}
+
+                    {travellerCount !== undefined && (
+                      <span
+                        className={
+                          travellerCount > 0
+                            ? "hero-journey__presence hero-journey__presence--active"
+                            : "hero-journey__presence"
+                        }
+                      >
+                        <span className="hero-journey__dot" aria-hidden="true" />
+                        <span>
+                          {travellerCount === 0
+                            ? "Nobody here yet"
+                            : `${travellerCount} ${travellerCount === 1 ? "person" : "people"} on your flight`}
+                        </span>
+                      </span>
                     )}
                   </div>
 

@@ -83,9 +83,6 @@ export function TripCard({
             {!isClosed && typeof trip.visibleTravellerCount === "number"
               ? ` · ${trip.visibleTravellerCount} ${trip.visibleTravellerCount === 1 ? "person" : "people"} visible`
               : ""}
-            {!isClosed && intentions.length > 0
-              ? ` · ${intentions.length} ${intentions.length === 1 ? "vibe" : "vibes"} selected`
-              : ""}
           </div>
 
           {mismatchNote && <p className="trip-mismatch-note">{mismatchNote}</p>}

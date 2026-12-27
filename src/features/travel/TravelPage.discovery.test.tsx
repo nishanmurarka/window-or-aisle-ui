@@ -252,13 +252,15 @@ describe("TravelPage ranked discovery and stale-cursor recovery", () => {
     });
 
     const view = renderDeepLink("");
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     fireEvent.click(screen.getByRole("tab", { name: "By flight number" }));
     fireEvent.change(screen.getByLabelText("Flight number"), {
       target: { value: "6E 930" },
     });
-    fireEvent.change(screen.getByLabelText("Departure date"), {
-      target: { value: "2099-12-25" },
-    });
+    expect(
+      screen.getByRole("button", { name: "Today" }).getAttribute("aria-pressed"),
+    ).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Search flights" }));
 
     expect(await screen.findByText("Operating flights (1)")).toBeTruthy();
@@ -286,14 +288,11 @@ describe("TravelPage ranked discovery and stale-cursor recovery", () => {
     fireEvent.change(screen.getByLabelText("Flight number"), {
       target: { value: "6E 999" },
     });
-    fireEvent.change(screen.getByLabelText("Departure date"), {
-      target: { value: "2099-12-26" },
-    });
     fireEvent.click(screen.getByRole("button", { name: "Search flights" }));
 
     expect(
       await screen.findByRole("heading", {
-        name: "No flights found for 6E 999 on 2099-12-26",
+        name: `No flights found for 6E 999 on ${todayIso}`,
       }),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Edit search" }));

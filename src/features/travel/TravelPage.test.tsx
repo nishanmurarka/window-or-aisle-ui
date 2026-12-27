@@ -98,15 +98,15 @@ describe("TravelPage airport autocomplete & caching", () => {
 
     expect(fetchAirportsMock).toHaveBeenCalledTimes(1);
 
-    // Search flights stays disabled until date is provided
+    // Today is selected by default; both airports make search enabled
     const searchBtn = screen.getByRole("button", { name: "Search flights" });
-    expect((searchBtn as HTMLButtonElement).disabled).toBe(true);
+    expect((searchBtn as HTMLButtonElement).disabled).toBe(false);
+    expect(
+      screen.getByRole("button", { name: "Today" }).getAttribute("aria-pressed"),
+    ).toBe("true");
 
     // Modifying selected airport disables submission again
     fireEvent.change(originInput, { target: { value: "Delhi (DE" } });
-    fireEvent.change(screen.getByLabelText("Departure date"), {
-      target: { value: "2099-12-25" },
-    });
     expect((searchBtn as HTMLButtonElement).disabled).toBe(true);
 
     // Re-mounting TravelPage reuses the cached dataset with zero extra requests
@@ -144,12 +144,20 @@ describe("TravelPage flight number search", () => {
 
     expect(screen.queryByLabelText("Airline code")).toBeNull();
     const flightInput = screen.getByLabelText("Flight number") as HTMLInputElement;
-    const dateInput = screen.getByLabelText("Departure date");
     const searchBtn = screen.getByRole("button", {
       name: "Search flights",
     }) as HTMLButtonElement;
 
-    fireEvent.change(dateInput, { target: { value: "2099-12-25" } });
+    const now = new Date();
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const tomorrowIso = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`;
+    const tomorrowLabel = new Intl.DateTimeFormat("en-GB", {
+      day: "numeric",
+      month: "short",
+    }).format(tomorrow);
+
+    // Pick tomorrow from the 3-day quick selector
+    fireEvent.click(screen.getByRole("button", { name: tomorrowLabel }));
 
     // Incomplete input keeps submit disabled and reports an error on blur
     fireEvent.change(flightInput, { target: { value: "ai" } });
@@ -171,7 +179,7 @@ describe("TravelPage flight number search", () => {
         mode: "flight",
         airlineCode: "AI",
         flightNumber: "9533",
-        departureDate: "2099-12-25",
+        departureDate: tomorrowIso,
       });
     });
 
@@ -184,7 +192,7 @@ describe("TravelPage flight number search", () => {
         mode: "flight",
         airlineCode: "AKJ",
         flightNumber: "123",
-        departureDate: "2099-12-25",
+        departureDate: tomorrowIso,
       });
     });
   });

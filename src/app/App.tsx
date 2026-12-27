@@ -23,6 +23,7 @@ export function App() {
     <>
       <Splash />
       <AppShell
+        authPending={auth.isPending}
         isAuthenticated={isAuthenticated}
         hasCompletedProfile={hasCompletedProfile}
         loginUrl={googleLoginUrl}

@@ -98,13 +98,14 @@ export function TravellerResults({
 
         <div className="results-header__meta">
           {effectiveAccess === "FULL" && fullTravellers.length > 0 && (
-            <>
-              <span className="pill pill--aisle">Best matches first</span>
-              <span className="pill pill--window mono">
+            <p className="results-header__summary">
+              <span>
                 {fullDisplayCount}{" "}
                 {fullDisplayCount === 1 ? "person" : "people"} on your flight
               </span>
-            </>
+              <span aria-hidden="true">·</span>
+              <span>Best matches first</span>
+            </p>
           )}
         </div>
       </div>
@@ -136,15 +137,17 @@ export function TravellerResults({
             </span>
             <div className="compact-status-bar__actions">
               {canEditVibe && (
-                <button
+                <Button
                   type="button"
-                  className="inline-note-btn"
+                  variant="ghost"
+                  size="sm"
+                  aria-expanded={editingVibe}
                   onClick={() => setEditingVibe((prev) => !prev)}
                 >
                   {editingVibe ? "Done" : "Edit vibe"}
-                </button>
+                </Button>
               )}
-              <Link to="/trips" className="compact-status-bar__link">
+              <Link to="/trips" className="btn btn--secondary btn--sm">
                 Manage trip
               </Link>
             </div>
@@ -229,12 +232,7 @@ export function TravellerResults({
         />
       ) : (
         <>
-          <p className="results-footnote">
-            Connections aren&apos;t available yet. Counts cover eligible visible
-            accounts only, excluding you.
-          </p>
-
-          <div className="traveller-list">
+          <div className="traveller-grid">
             {fullTravellers.map((traveller, index) => (
               <TravellerCard
                 key={traveller.userId}
@@ -243,6 +241,11 @@ export function TravellerResults({
               />
             ))}
           </div>
+
+          <p className="results-footnote">
+            Connections aren&apos;t available yet. Counts cover eligible visible
+            accounts only, excluding you.
+          </p>
 
           {loadMoreError && (
             <Problem

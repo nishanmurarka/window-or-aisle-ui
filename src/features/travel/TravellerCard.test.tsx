@@ -34,7 +34,7 @@ describe("TravellerCard", () => {
     expect(screen.getByText("More details")).toBeTruthy();
   });
 
-  it("renders minimal row layout with initial, age, verified icon, primary shared intention, and at most 2 shared interests", () => {
+  it("renders minimal card with initial, age, verified icon, primary shared intention, and puts interests inside More details without pill chips", () => {
     const { container } = render(
       <TravellerCard
         index={1}
@@ -61,10 +61,13 @@ describe("TravellerCard", () => {
     expect(img.getAttribute("src")).toBe("https://example.com/avatar.jpg");
     expect(screen.getByText("Engineer")).toBeTruthy();
     expect(screen.getByText("Also up for coffee")).toBeTruthy();
-    expect(screen.getByText("Coffee")).toBeTruthy();
-    expect(screen.getByText("Music")).toBeTruthy();
-    expect(screen.queryByText("Travel")).toBeNull();
-    expect(screen.getByText("+1 more shared")).toBeTruthy();
+    expect(container.querySelector(".traveller-chip")).toBeNull();
+    const details = container.querySelector("details")!;
+    expect(details).toBeTruthy();
+    expect(details.textContent).toContain("Shared interests");
+    expect(details.textContent).toContain("Coffee · Music · Travel");
+    expect(details.textContent).toContain("Other interests");
+    expect(details.textContent).toContain("Chess");
     expect(
       screen.getByRole("img", { name: "Ticket details matched" }),
     ).toBeTruthy();

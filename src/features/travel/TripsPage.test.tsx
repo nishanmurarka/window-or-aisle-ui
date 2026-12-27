@@ -144,12 +144,13 @@ describe("TripsPage", () => {
     expect(viewFlightLinks).toHaveLength(1);
     expect(viewFlightLinks[0].getAttribute("href")).toContain("flightNumber=AI9533");
 
-    // Sentence-case status pill & collapsed vibe summary on compact trip card.
+    // Sentence-case status pill; no "{n} vibes selected" clutter on compact trip card.
     expect(screen.getByText("Completed")).toBeTruthy();
-    expect(screen.getByText(/1 vibe selected/i)).toBeTruthy();
+    expect(screen.queryByText(/vibes? selected/i)).toBeNull();
 
     // Closed visible trip does not claim to be visible to others.
-    expect(screen.getByText("Not shown (discovery closed)")).toBeTruthy();
+    expect(screen.queryByText("Private on this flight")).toBeNull();
+    expect(screen.queryByText(/Visibility is separate from verification/i)).toBeNull();
 
     // Date-only closed trip uses accurate phrasing, never "Departed".
     expect(

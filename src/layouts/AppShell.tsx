@@ -5,6 +5,7 @@ import { Header } from "./Header";
 import { MobileBottomNav } from "./MobileBottomNav";
 
 interface AppShellProps {
+  authPending?: boolean;
   isAuthenticated: boolean;
   hasCompletedProfile: boolean;
   loginUrl: string;
@@ -15,6 +16,7 @@ interface AppShellProps {
 }
 
 export function AppShell({
+  authPending = false,
   isAuthenticated,
   hasCompletedProfile,
   loginUrl,
@@ -29,6 +31,7 @@ export function AppShell({
       style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}
     >
       <Header
+        authPending={authPending}
         isAuthenticated={isAuthenticated}
         hasCompletedProfile={hasCompletedProfile}
         loginUrl={loginUrl}
@@ -43,7 +46,7 @@ export function AppShell({
         )}
         {children}
       </main>
-      <Footer showSectionLinks={!isAuthenticated} />
+      <Footer showSectionLinks={!authPending && !isAuthenticated} />
       {hasCompletedProfile && <MobileBottomNav />}
     </div>
   );

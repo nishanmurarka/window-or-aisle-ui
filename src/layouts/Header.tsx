@@ -4,6 +4,7 @@ import { BrandWordmark, Button, ButtonLink, Icon } from "@/components";
 import { APP_NAV_ITEMS } from "./MobileBottomNav";
 
 interface HeaderProps {
+  authPending?: boolean;
   isAuthenticated: boolean;
   hasCompletedProfile: boolean;
   loginUrl: string;
@@ -19,6 +20,7 @@ const LANDING_LINKS = [
 const DESKTOP_PRIMARY_NAV = APP_NAV_ITEMS.filter((item) => item.to !== "/profile");
 
 export function Header({
+  authPending = false,
   isAuthenticated,
   hasCompletedProfile,
   loginUrl,
@@ -30,6 +32,8 @@ export function Header({
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const showSignedOutUI = !authPending && !isAuthenticated;
+  const showLandingLinks = showSignedOutUI && pathname === "/";
 
   useEffect(() => {
     setProfileMenuOpen(false);
@@ -72,7 +76,7 @@ export function Header({
           <BrandWordmark />
         </Link>
 
-        {!isAuthenticated && (
+        {showLandingLinks && (
           <nav className="site-nav" aria-label="Primary">
             {LANDING_LINKS.map((item) => (
               <a key={item.href} href={item.href} className="site-nav__link">
@@ -175,7 +179,7 @@ export function Header({
                 <span>Sign out</span>
               </Button>
             )
-          ) : (
+          ) : showSignedOutUI ? (
             <>
               <ButtonLink
                 href={loginUrl}
@@ -195,24 +199,25 @@ export function Header({
                 <Icon name={menuOpen ? "close" : "menu"} size={18} />
               </button>
             </>
-          )}
+          ) : null}
         </div>
       </div>
 
-      {!isAuthenticated && menuOpen && (
+      {showSignedOutUI && menuOpen && (
         <div className="mobile-drawer">
           <div className="container">
             <nav className="mobile-drawer__nav" aria-label="Mobile">
-              {LANDING_LINKS.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  className="mobile-drawer__link"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  {item.label}
-                </a>
-              ))}
+              {showLandingLinks &&
+                LANDING_LINKS.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    className="mobile-drawer__link"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    {item.label}
+                  </a>
+                ))}
               <div className="mobile-drawer__cta">
                 <ButtonLink
                   href={loginUrl}

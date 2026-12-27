@@ -322,7 +322,7 @@ test("Iteration 2 Phase 1 journey: Home, Explore, anonymous PREVIEW, verify + in
   await page.getByRole("combobox", { name: "Destination airport" }).fill("calcutta");
   await page.getByRole("option", { name: /CCU/ }).click();
   expect(airportsFetchCount).toBe(1);
-  await page.getByLabel("Departure date").fill("2099-12-25");
+  await expect(page.getByRole("button", { name: "Today" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Search flights" }).click();
   await page.getByRole("button", { name: "See who's flying" }).click();
 
@@ -384,7 +384,7 @@ test("Iteration 2 Phase 1 journey: Home, Explore, anonymous PREVIEW, verify + in
   await page.getByText("What others see").click();
   await expect(page.getByText(/not shown to others/i)).toBeVisible();
   await page.getByRole("button", { name: "Make my trip visible" }).click();
-  await expect(page.getByText("Visible on this flight")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hide my trip" })).toBeVisible();
 
   // 6. Access downgrade / closed flight shows CLOSED state without cards.
   forceClosed = true;
@@ -401,10 +401,9 @@ test("Iteration 2 Phase 1 journey: Home, Explore, anonymous PREVIEW, verify + in
   }));
   await page.goto("/trips");
   await expect(page.getByRole("heading", { name: "Past, closed & cancelled" })).toBeVisible();
-  await expect(page.getByText("Not shown (discovery closed)")).toBeVisible();
   await expect(page.getByText(/Discovery closed \/ timing unavailable/i).first()).toBeVisible();
   await page.getByRole("button", { name: "Hide my trip" }).click();
-  await expect(page.getByText("Private on this flight")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hide my trip" })).toHaveCount(0);
 
   // 8. Check desktop width overflow + logout.
   await page.setViewportSize({ width: 1280, height: 800 });

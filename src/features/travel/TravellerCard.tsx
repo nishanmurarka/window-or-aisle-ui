@@ -60,22 +60,17 @@ export function TravellerCard({
   const sharedInterests = Array.isArray(traveller.sharedInterests)
     ? traveller.sharedInterests.map((item) => item.trim()).filter(Boolean)
     : [];
-  const displayedSharedInterests = sharedInterests.slice(0, 2);
-  const extraSharedInterestsCount = Math.max(
-    0,
-    sharedInterests.length - displayedSharedInterests.length,
-  );
-  const displayedSharedKeys = new Set(
-    displayedSharedInterests.map((item) => item.toLowerCase()),
-  );
-  const extraInterests = allInterests.filter(
-    (item) => !displayedSharedKeys.has(item.toLowerCase()),
+  const sharedKeys = new Set(sharedInterests.map((item) => item.toLowerCase()));
+  const otherInterests = allInterests.filter(
+    (item) => !sharedKeys.has(item.toLowerCase()),
   );
   const extraIntentions = primaryShared
     ? intentions.filter((code) => code !== sharedIntentions[0])
     : intentions.slice(1);
   const hasMoreDetails =
-    extraInterests.length > 0 || extraIntentions.length > 0;
+    sharedInterests.length > 0 ||
+    otherInterests.length > 0 ||
+    extraIntentions.length > 0;
 
   const badgeLabel =
     traveller.verificationStatus === "VERIFIED"
@@ -151,50 +146,49 @@ export function TravellerCard({
               )}
             </p>
           )}
-
-          {displayedSharedInterests.length > 0 && (
-            <div className="traveller-row__interests">
-              {displayedSharedInterests.map((interest) => (
-                <span
-                  key={interest}
-                  className="traveller-chip traveller-chip--shared"
-                >
-                  {interest}
-                </span>
-              ))}
-              {extraSharedInterestsCount > 0 && (
-                <span className="traveller-row__shared-count">
-                  +{extraSharedInterestsCount} more shared
-                </span>
-              )}
-            </div>
-          )}
-
-          {hasMoreDetails && (
-            <details className="traveller-row__details">
-              <summary className="traveller-row__summary">More details</summary>
-              <div className="traveller-row__details-body">
-                {extraIntentions.length > 0 && (
-                  <p className="traveller-row__detail-line">
-                    <span className="traveller-row__detail-label">Vibe:</span>{" "}
-                    {extraIntentions
-                      .map((code) => getIntentionMeta(code).label)
-                      .join(", ")}
-                  </p>
-                )}
-                {extraInterests.length > 0 && (
-                  <p className="traveller-row__detail-line">
-                    <span className="traveller-row__detail-label">
-                      Interests:
-                    </span>{" "}
-                    {extraInterests.join(", ")}
-                  </p>
-                )}
-              </div>
-            </details>
-          )}
         </div>
       </div>
+
+      {hasMoreDetails && (
+        <details className="traveller-row__details">
+          <summary className="traveller-row__summary">
+            <span>More details</span>
+            <Icon name="chevron-down" size={14} />
+          </summary>
+          <div className="traveller-row__details-body">
+            {extraIntentions.length > 0 && (
+              <p className="traveller-row__detail-line">
+                <span className="traveller-row__detail-label">Vibe</span>
+                <span className="traveller-row__detail-value">
+                  {extraIntentions
+                    .map((code) => getIntentionMeta(code).label)
+                    .join(" · ")}
+                </span>
+              </p>
+            )}
+            {sharedInterests.length > 0 && (
+              <p className="traveller-row__detail-line">
+                <span className="traveller-row__detail-label">
+                  Shared interests
+                </span>
+                <span className="traveller-row__detail-value traveller-row__detail-value--shared">
+                  {sharedInterests.join(" · ")}
+                </span>
+              </p>
+            )}
+            {otherInterests.length > 0 && (
+              <p className="traveller-row__detail-line">
+                <span className="traveller-row__detail-label">
+                  {sharedInterests.length > 0 ? "Other interests" : "Interests"}
+                </span>
+                <span className="traveller-row__detail-value">
+                  {otherInterests.join(" · ")}
+                </span>
+              </p>
+            )}
+          </div>
+        </details>
+      )}
     </article>
   );
 }

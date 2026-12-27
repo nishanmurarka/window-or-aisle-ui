@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -50,13 +51,44 @@ import {
   toFlightSearchParams,
 } from "./validation";
 
-const INITIAL_FORM: FlightSearchFormValues = {
-  mode: "route",
-  originAirport: "",
-  destinationAirport: "",
-  flightNumber: "",
-  departureDate: "",
-};
+interface DepartureDateOption {
+  value: string;
+  label: string;
+  shortLabel: string;
+  fullLabel: string;
+}
+
+function toLocalIsoDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function getDepartureDateOptions(base = new Date()): DepartureDateOption[] {
+  const shortFormatter = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+  });
+  const fullFormatter = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  return [0, 1, 2].map((offset) => {
+    const date = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
+    const shortLabel = shortFormatter.format(date);
+    return {
+      value: toLocalIsoDate(date),
+      label: offset === 0 ? "Today" : shortLabel,
+      shortLabel,
+      fullLabel:
+        offset === 0
+          ? `Today, ${fullFormatter.format(date)}`
+          : fullFormatter.format(date),
+    };
+  });
+}
 
 const MAX_TIMER_DELAY_MS = 24 * 60 * 60 * 1000;
 
@@ -110,7 +142,15 @@ export function TravelPage({
   const airports = airportsQuery.data ?? [];
   const savedTrips = savedTripsQuery.data ?? [];
 
-  const [form, setForm] = useState<FlightSearchFormValues>(INITIAL_FORM);
+  const dateGroupLabelId = useId();
+  const dateOptions = useMemo(() => getDepartureDateOptions(), []);
+  const [form, setForm] = useState<FlightSearchFormValues>(() => ({
+    mode: "route",
+    originAirport: "",
+    destinationAirport: "",
+    flightNumber: "",
+    departureDate: dateOptions[0].value,
+  }));
   const [flightNumberTouched, setFlightNumberTouched] = useState(false);
   const [originQuery, setOriginQuery] = useState("");
   const [originAirport, setOriginAirport] = useState<Airport | null>(null);
@@ -711,12 +751,49 @@ export function TravelPage({
     }
   }
 
+  const selectedDateOption = dateOptions.find(
+    (option) => option.value === form.departureDate,
+  );
   const routePreview =
     form.mode === "route"
       ? `${form.originAirport || "ORG"} → ${form.destinationAirport || "DST"}`
       : parsedFlightNumber
         ? `${parsedFlightNumber.airlineCode} ${parsedFlightNumber.flightNumber}`
         : form.flightNumber.trim() || "XX 0000";
+
+  const departureDateSelector = (
+    <div className="field departure-date-field">
+      <span id={dateGroupLabelId} className="field__label">
+        Departure date
+      </span>
+      <div
+        className="date-choice-group"
+        role="group"
+        aria-labelledby={dateGroupLabelId}
+      >
+        {dateOptions.map((option) => {
+          const selected = form.departureDate === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              className={
+                selected
+                  ? "date-choice-btn date-choice-btn--selected"
+                  : "date-choice-btn"
+              }
+              aria-pressed={selected}
+              title={option.fullLabel}
+              disabled={flightsMutation.isPending}
+              onClick={() => updateField("departureDate", option.value)}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 
   return (
     <section className="page-section page-section--tight">
@@ -759,9 +836,6 @@ export function TravelPage({
                   By flight number
                 </button>
               </div>
-              <p className="console-note">
-                Choose one search method and add your departure date.
-              </p>
             </div>
 
             {form.mode === "route" ? (
@@ -812,15 +886,7 @@ export function TravelPage({
                   onClearSelection={handleClearDestination}
                 />
 
-                <Field
-                  label="Departure date"
-                  icon="calendar"
-                  type="date"
-                  required
-                  value={form.departureDate}
-                  onChange={(e) => updateField("departureDate", e.target.value)}
-                  disabled={flightsMutation.isPending}
-                />
+                {departureDateSelector}
               </div>
             ) : (
               <div className="flight-meta-row">
@@ -850,15 +916,7 @@ export function TravelPage({
                   disabled={flightsMutation.isPending}
                 />
 
-                <Field
-                  label="Departure date"
-                  icon="calendar"
-                  type="date"
-                  required
-                  value={form.departureDate}
-                  onChange={(e) => updateField("departureDate", e.target.value)}
-                  disabled={flightsMutation.isPending}
-                />
+                {departureDateSelector}
               </div>
             )}
 
@@ -870,7 +928,7 @@ export function TravelPage({
                 <span>{routePreview}</span>
                 {form.departureDate && (
                   <span style={{ color: "var(--ink-muted)" }}>
-                    · {form.departureDate}
+                    · {selectedDateOption ? selectedDateOption.shortLabel : form.departureDate}
                   </span>
                 )}
               </div>
