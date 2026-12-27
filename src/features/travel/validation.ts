@@ -9,7 +9,36 @@ import type {
 const IATA_REGEX = /^[A-Z]{3}$/;
 const AIRLINE_REGEX = /^[A-Z0-9]{2,3}$/;
 const FLIGHT_NUMBER_REGEX = /^[A-Z0-9]{1,8}$/;
+const FLIGHT_INPUT_REGEX =
+  /^([A-Z]{3}|[A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])(?:\s*-\s*|\s+)?([0-9]+[A-Z]?)$/;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+export interface ParsedFlightNumber {
+  airlineCode: string;
+  flightNumber: string;
+}
+
+export function parseFlightNumberInput(
+  raw: string,
+): ParsedFlightNumber | null {
+  const normalized = raw.trim().toUpperCase();
+  if (!normalized) return null;
+
+  const match = FLIGHT_INPUT_REGEX.exec(normalized);
+  if (!match) return null;
+
+  const airlineCode = match[1];
+  const flightNumber = match[2];
+
+  if (
+    !AIRLINE_REGEX.test(airlineCode) ||
+    !FLIGHT_NUMBER_REGEX.test(flightNumber)
+  ) {
+    return null;
+  }
+
+  return { airlineCode, flightNumber };
+}
 
 export function getTodayIsoDate(now = new Date()): string {
   const year = now.getFullYear();
@@ -39,14 +68,10 @@ export function isRouteSearchValid(
 }
 
 export function isFlightNumberSearchValid(
-  values: Pick<
-    FlightSearchFormValues,
-    "airlineCode" | "flightNumber" | "departureDate"
-  >,
+  values: Pick<FlightSearchFormValues, "flightNumber" | "departureDate">,
 ): boolean {
   return (
-    AIRLINE_REGEX.test(values.airlineCode) &&
-    FLIGHT_NUMBER_REGEX.test(values.flightNumber) &&
+    parseFlightNumberInput(values.flightNumber) !== null &&
     isValidDepartureDate(values.departureDate)
   );
 }
@@ -70,10 +95,16 @@ export function toFlightSearchParams(
       departureDate: values.departureDate,
     };
   }
+  const parsed = parseFlightNumberInput(values.flightNumber);
+  if (!parsed) {
+    throw new Error(
+      "Enter a valid flight number (for example AI 9533 or 6E 930).",
+    );
+  }
   return {
     mode: "flight",
-    airlineCode: values.airlineCode,
-    flightNumber: values.flightNumber,
+    airlineCode: parsed.airlineCode,
+    flightNumber: parsed.flightNumber,
     departureDate: values.departureDate,
   };
 }

@@ -38,6 +38,7 @@ import {
   flightToDiscoveryParams,
   formatCanonicalFlightNumber,
   isFlightSearchFormValid,
+  parseFlightNumberInput,
   toFlightSearchParams,
 } from "./validation";
 
@@ -45,7 +46,6 @@ const INITIAL_FORM: FlightSearchFormValues = {
   mode: "route",
   originAirport: "",
   destinationAirport: "",
-  airlineCode: "",
   flightNumber: "",
   departureDate: "",
 };
@@ -97,6 +97,7 @@ export function TravelPage({
   const savedTrips = savedTripsQuery.data ?? [];
 
   const [form, setForm] = useState<FlightSearchFormValues>(INITIAL_FORM);
+  const [flightNumberTouched, setFlightNumberTouched] = useState(false);
   const [originQuery, setOriginQuery] = useState("");
   const [originAirport, setOriginAirport] = useState<Airport | null>(null);
   const [destinationQuery, setDestinationQuery] = useState("");
@@ -210,6 +211,15 @@ export function TravelPage({
     [savedTrips, verifyTargetFlight],
   );
 
+  const parsedFlightNumber = useMemo(
+    () => parseFlightNumberInput(form.flightNumber),
+    [form.flightNumber],
+  );
+  const showFlightNumberError =
+    flightNumberTouched &&
+    form.flightNumber.trim().length > 0 &&
+    !parsedFlightNumber;
+
   const sameAirport =
     form.mode === "route" &&
     Boolean(form.originAirport) &&
@@ -242,17 +252,17 @@ export function TravelPage({
     if (deepLinkHandledRef.current === key) return;
     deepLinkHandledRef.current = key;
 
-    const codeMatch = /^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z]|[A-Z]{3})(.+)$/.exec(
-      identity.flightNumber,
-    );
+    const parsed = parseFlightNumberInput(identity.flightNumber);
     setForm({
       mode: "flight",
       originAirport: identity.originAirport,
       destinationAirport: identity.destinationAirport,
-      airlineCode: codeMatch?.[1] ?? "",
-      flightNumber: codeMatch?.[2] ?? identity.flightNumber,
+      flightNumber: parsed
+        ? `${parsed.airlineCode} ${parsed.flightNumber}`
+        : identity.flightNumber,
       departureDate: identity.departureDate,
     });
+    setFlightNumberTouched(false);
     setActiveFlightIdentity(identity);
     activeTravellerRequestKeyRef.current = key;
     setDiscoveredTravellers([]);
@@ -290,9 +300,17 @@ export function TravelPage({
     key: Exclude<keyof FlightSearchFormValues, "mode">,
     value: string,
   ) {
+    if (key === "flightNumber" && value.trim() === "") {
+      setFlightNumberTouched(false);
+    }
     setForm((prev) => ({
       ...prev,
-      [key]: key === "departureDate" ? value : value.trim().toUpperCase(),
+      [key]:
+        key === "departureDate"
+          ? value
+          : key === "flightNumber"
+            ? value.toUpperCase()
+            : value.trim().toUpperCase(),
     }));
     resetResults();
   }
@@ -409,7 +427,9 @@ export function TravelPage({
   const routePreview =
     form.mode === "route"
       ? `${form.originAirport || "ORG"} → ${form.destinationAirport || "DST"}`
-      : `${form.airlineCode || "XX"} ${form.flightNumber || "0000"}`;
+      : parsedFlightNumber
+        ? `${parsedFlightNumber.airlineCode} ${parsedFlightNumber.flightNumber}`
+        : form.flightNumber.trim() || "XX 0000";
 
   return (
     <section className="page-section page-section--tight">
@@ -514,25 +534,27 @@ export function TravelPage({
             ) : (
               <div className="flight-meta-row">
                 <Field
-                  label="Airline code"
-                  icon="airline"
-                  mono
-                  value={form.airlineCode}
-                  onChange={(e) => updateField("airlineCode", e.target.value)}
-                  placeholder="AI"
-                  maxLength={3}
-                  required
-                  disabled={flightsMutation.isPending}
-                />
-
-                <Field
                   label="Flight number"
                   icon="ticket"
                   mono
                   value={form.flightNumber}
                   onChange={(e) => updateField("flightNumber", e.target.value)}
-                  placeholder="9533"
-                  maxLength={8}
+                  onBlur={() => setFlightNumberTouched(true)}
+                  placeholder="AI 9533"
+                  hint={
+                    showFlightNumberError
+                      ? undefined
+                      : "Airline code and number, e.g. AI 9533 or 6E 930."
+                  }
+                  error={
+                    showFlightNumberError
+                      ? "Enter airline code and flight number, e.g. AI 9533."
+                      : undefined
+                  }
+                  maxLength={14}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
                   required
                   disabled={flightsMutation.isPending}
                 />

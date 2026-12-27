@@ -126,7 +126,6 @@ export interface FlightSearchFormValues {
   mode: FlightSearchMode;
   originAirport: string;
   destinationAirport: string;
-  airlineCode: string;
   flightNumber: string;
   departureDate: string;
 }

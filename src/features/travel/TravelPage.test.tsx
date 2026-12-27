@@ -34,6 +34,7 @@ const MOCK_AIRPORTS: Airport[] = [
 ];
 
 const fetchAirportsMock = vi.fn().mockResolvedValue(MOCK_AIRPORTS);
+const searchFlightsMock = vi.fn().mockResolvedValue({ flights: [] });
 
 vi.mock("./api", async () => {
   const actual = await vi.importActual<typeof TravelApi>("./api");
@@ -41,7 +42,8 @@ vi.mock("./api", async () => {
     ...actual,
     fetchAirports: () => fetchAirportsMock(),
     fetchItineraries: vi.fn().mockResolvedValue([]),
-    searchFlights: vi.fn().mockResolvedValue({ flights: [] }),
+    searchFlights: (params: Parameters<typeof TravelApi.searchFlights>[0]) =>
+      searchFlightsMock(params),
     discoverTravellers: vi.fn().mockResolvedValue({
       travellers: [],
       limit: 50,
@@ -54,6 +56,7 @@ vi.mock("./api", async () => {
 afterEach(() => {
   cleanup();
   fetchAirportsMock.mockClear();
+  searchFlightsMock.mockClear();
 });
 
 describe("TravelPage airport autocomplete & caching", () => {
@@ -120,5 +123,69 @@ describe("TravelPage airport autocomplete & caching", () => {
     fireEvent.change(newOrigin, { target: { value: "blr" } });
     expect(screen.getByRole("option", { name: /BLR/ })).toBeTruthy();
     expect(fetchAirportsMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("TravelPage flight number search", () => {
+  it("accepts a single flight number field and splits it into airlineCode and flightNumber for the API", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+
+    render(
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <TravelPage userId="u1" name="Alex" />
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: "By flight number" }));
+
+    expect(screen.queryByLabelText("Airline code")).toBeNull();
+    const flightInput = screen.getByLabelText("Flight number") as HTMLInputElement;
+    const dateInput = screen.getByLabelText("Departure date");
+    const searchBtn = screen.getByRole("button", {
+      name: "Search flights",
+    }) as HTMLButtonElement;
+
+    fireEvent.change(dateInput, { target: { value: "2099-12-25" } });
+
+    // Incomplete input keeps submit disabled and reports an error on blur
+    fireEvent.change(flightInput, { target: { value: "ai" } });
+    expect(flightInput.value).toBe("AI");
+    expect(searchBtn.disabled).toBe(true);
+    fireEvent.blur(flightInput);
+    expect(
+      screen.getByText("Enter airline code and flight number, e.g. AI 9533."),
+    ).toBeTruthy();
+
+    // Spaces are preserved while typing and split before calling searchFlights
+    fireEvent.change(flightInput, { target: { value: "ai 9533" } });
+    expect(flightInput.value).toBe("AI 9533");
+    expect(searchBtn.disabled).toBe(false);
+    fireEvent.click(searchBtn);
+
+    await waitFor(() => {
+      expect(searchFlightsMock).toHaveBeenCalledWith({
+        mode: "flight",
+        airlineCode: "AI",
+        flightNumber: "9533",
+        departureDate: "2099-12-25",
+      });
+    });
+
+    // 3-letter ICAO airline codes without a space are split cleanly
+    fireEvent.change(flightInput, { target: { value: "AKJ123" } });
+    fireEvent.click(searchBtn);
+
+    await waitFor(() => {
+      expect(searchFlightsMock).toHaveBeenLastCalledWith({
+        mode: "flight",
+        airlineCode: "AKJ",
+        flightNumber: "123",
+        departureDate: "2099-12-25",
+      });
+    });
   });
 });

@@ -8,6 +8,7 @@ import {
   formatCanonicalFlightNumber,
   isFlightSearchFormValid,
   isValidDepartureDate,
+  parseFlightNumberInput,
   toFlightSearchParams,
 } from "./validation";
 
@@ -25,7 +26,6 @@ describe("travel validation", () => {
       mode: "route" as const,
       originAirport: "DEL",
       destinationAirport: "CCU",
-      airlineCode: "",
       flightNumber: "",
       departureDate: "2026-12-25",
     };
@@ -37,19 +37,89 @@ describe("travel validation", () => {
     expect(isFlightSearchFormValid({ ...base, departureDate: "" })).toBe(false);
   });
 
-  it("validates flight number search mode requiring code, number, and date", () => {
+  it("parses combined airline code and flight number inputs", () => {
+    expect(parseFlightNumberInput("AI9533")).toEqual({
+      airlineCode: "AI",
+      flightNumber: "9533",
+    });
+    expect(parseFlightNumberInput("ai 9533")).toEqual({
+      airlineCode: "AI",
+      flightNumber: "9533",
+    });
+    expect(parseFlightNumberInput("  AI-9533  ")).toEqual({
+      airlineCode: "AI",
+      flightNumber: "9533",
+    });
+    expect(parseFlightNumberInput("AI - 9533")).toEqual({
+      airlineCode: "AI",
+      flightNumber: "9533",
+    });
+    expect(parseFlightNumberInput("6E930")).toEqual({
+      airlineCode: "6E",
+      flightNumber: "930",
+    });
+    expect(parseFlightNumberInput("U2 1234")).toEqual({
+      airlineCode: "U2",
+      flightNumber: "1234",
+    });
+    expect(parseFlightNumberInput("9I601")).toEqual({
+      airlineCode: "9I",
+      flightNumber: "601",
+    });
+    expect(parseFlightNumberInput("S712")).toEqual({
+      airlineCode: "S7",
+      flightNumber: "12",
+    });
+    expect(parseFlightNumberInput("AKJ123")).toEqual({
+      airlineCode: "AKJ",
+      flightNumber: "123",
+    });
+    expect(parseFlightNumberInput("AKJ 123")).toEqual({
+      airlineCode: "AKJ",
+      flightNumber: "123",
+    });
+    expect(parseFlightNumberInput("6E123A")).toEqual({
+      airlineCode: "6E",
+      flightNumber: "123A",
+    });
+    expect(parseFlightNumberInput("AI1")).toEqual({
+      airlineCode: "AI",
+      flightNumber: "1",
+    });
+
+    expect(parseFlightNumberInput("")).toBeNull();
+    expect(parseFlightNumberInput("AI")).toBeNull();
+    expect(parseFlightNumberInput("6E")).toBeNull();
+    expect(parseFlightNumberInput("9533")).toBeNull();
+    expect(parseFlightNumberInput("AIRINDIA")).toBeNull();
+    expect(parseFlightNumberInput("ABCD123")).toBeNull();
+    expect(parseFlightNumberInput("A1B123")).toBeNull();
+    expect(parseFlightNumberInput("12A123")).toBeNull();
+    expect(parseFlightNumberInput("AI--9533")).toBeNull();
+    expect(parseFlightNumberInput("AI 95 33")).toBeNull();
+    expect(parseFlightNumberInput("AI 123456789")).toBeNull();
+    expect(parseFlightNumberInput("AI 9533AB")).toBeNull();
+    expect(parseFlightNumberInput("BZ* 102")).toBeNull();
+  });
+
+  it("validates flight number search mode from a single combined field and date", () => {
     const base = {
       mode: "flight" as const,
       originAirport: "",
       destinationAirport: "",
-      airlineCode: "AI",
-      flightNumber: "9533",
+      flightNumber: "AI 9533",
       departureDate: "2026-12-25",
     };
 
     expect(isFlightSearchFormValid(base)).toBe(true);
+    expect(isFlightSearchFormValid({ ...base, flightNumber: "AI9533" })).toBe(
+      true,
+    );
     expect(isFlightSearchFormValid({ ...base, flightNumber: "" })).toBe(false);
-    expect(isFlightSearchFormValid({ ...base, airlineCode: "A" })).toBe(false);
+    expect(isFlightSearchFormValid({ ...base, flightNumber: "AI" })).toBe(false);
+    expect(isFlightSearchFormValid({ ...base, flightNumber: "9533" })).toBe(
+      false,
+    );
     expect(isFlightSearchFormValid({ ...base, departureDate: "" })).toBe(false);
   });
 
@@ -60,8 +130,7 @@ describe("travel validation", () => {
           mode: "flight",
           originAirport: "",
           destinationAirport: "",
-          airlineCode: "AI",
-          flightNumber: "9533",
+          flightNumber: "ai 9533",
           departureDate: "2026-12-25",
         }),
       ),
@@ -70,10 +139,31 @@ describe("travel validation", () => {
     expect(
       buildFlightSearchQuery(
         toFlightSearchParams({
+          mode: "flight",
+          originAirport: "",
+          destinationAirport: "",
+          flightNumber: "AKJ123",
+          departureDate: "2026-12-25",
+        }),
+      ),
+    ).toBe("airlineCode=AKJ&flightNumber=123&departureDate=2026-12-25");
+
+    expect(() =>
+      toFlightSearchParams({
+        mode: "flight",
+        originAirport: "",
+        destinationAirport: "",
+        flightNumber: "INVALID",
+        departureDate: "2026-12-25",
+      }),
+    ).toThrow();
+
+    expect(
+      buildFlightSearchQuery(
+        toFlightSearchParams({
           mode: "route",
           originAirport: "BLR",
           destinationAirport: "CCU",
-          airlineCode: "",
           flightNumber: "",
           departureDate: "2026-12-25",
         }),
