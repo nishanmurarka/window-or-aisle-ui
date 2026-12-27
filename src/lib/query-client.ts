@@ -6,10 +6,20 @@ export const queryKeys = {
   airports: ["airports"] as const,
   profileSnapshot: (userId: string) => ["profile-snapshot", userId] as const,
   myTrips: (userId: string) => ["my-trips", userId] as const,
+  travellersRoot: (userId: string) => ["travellers", userId] as const,
+  travellersFlight: (userId: string, flight: FlightIdentity) =>
+    [
+      "travellers",
+      userId,
+      flight.originAirport.toUpperCase(),
+      flight.destinationAirport.toUpperCase(),
+      flight.flightNumber.toUpperCase(),
+      flight.departureDate,
+    ] as const,
   travellers: (
     userId: string,
     flight: FlightIdentity,
-    scope: "preview" | "matched",
+    scope: "preview" | "matched" | "closed",
   ) =>
     [
       "travellers",

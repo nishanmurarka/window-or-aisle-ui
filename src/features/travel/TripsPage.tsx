@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { SavedTripRecord } from "@/types/travel";
 import {
@@ -8,44 +8,37 @@ import {
   Problem,
   TravellerSkeletonGrid,
 } from "@/components";
+import { splitTrips } from "./journey";
 import { TripCard } from "./TripCard";
+import { useAirports } from "./useAirports";
 import { useSavedTrips } from "./useSavedTrips";
 import { isFlightIdentityMatched } from "./verification";
 import { VerifyTripDialog } from "./VerifyTripDialog";
 
 export function TripsPage({ userId }: { userId: string }) {
   const tripsQuery = useSavedTrips(userId);
+  const airportsQuery = useAirports();
+  const airports = airportsQuery.data ?? [];
   const trips = tripsQuery.data ?? [];
   const [verifyingTrip, setVerifyingTrip] = useState<SavedTripRecord | null>(
     null,
   );
 
-  const upcomingMatched = trips.filter(
-    (trip) =>
-      trip.itineraryStatus === "ACTIVE" &&
-      isFlightIdentityMatched(trip.verificationStatus),
-  );
-  const needsVerification = trips.filter(
-    (trip) =>
-      trip.itineraryStatus === "ACTIVE" &&
-      !isFlightIdentityMatched(trip.verificationStatus),
-  );
-  const pastOrCancelled = trips.filter(
-    (trip) =>
-      trip.itineraryStatus === "CANCELLED" ||
-      trip.itineraryStatus === "COMPLETED",
-  );
+  const { upcoming, history } = useMemo(() => splitTrips(trips), [trips]);
 
   return (
     <section className="page-section page-section--tight">
       <div className="container stack-md">
-        <header className="travel-hero" style={{ marginBottom: 0 }}>
-          <span className="eyebrow">Itineraries</span>
-          <h1 className="travel-hero__title">My Trips</h1>
-          <p className="section-subtitle" style={{ maxWidth: "58ch" }}>
-            Your registered and verified trips appear here. Match your ticket to
-            unlock full fellow-traveller details.
-          </p>
+        <header className="home-greeting">
+          <div className="home-greeting__copy">
+            <span className="eyebrow">Itineraries</span>
+            <h1 className="travel-hero__title">My Trips</h1>
+          </div>
+
+          <Link to="/travel" className="btn btn--primary btn--sm">
+            <Icon name="takeoff" size={15} />
+            <span>Add a flight</span>
+          </Link>
         </header>
 
         {tripsQuery.isLoading ? (
@@ -68,41 +61,27 @@ export function TripsPage({ userId }: { userId: string }) {
           </div>
         ) : trips.length === 0 ? (
           <EmptyState
-            title="No verified or pending trips yet"
-            description="Search for a flight on Explore and upload your boarding pass to match and save your trip."
+            title="No trips yet"
+            description="Search for a flight and verify your ticket to save your trip."
             action={
-              <Link to="/" className="btn btn--primary">
-                <Icon name="compass" size={16} />
-                <span>Explore travellers</span>
+              <Link to="/travel" className="btn btn--primary">
+                <Icon name="takeoff" size={16} />
+                <span>Add a flight</span>
               </Link>
             }
           />
         ) : (
           <>
-            {upcomingMatched.length > 0 && (
+            {upcoming.length > 0 && (
               <section className="trips-section">
                 <h2 className="trips-section__title">Upcoming trips</h2>
-                <div className="grid-3">
-                  {upcomingMatched.map((trip) => (
-                    <TripCard key={trip.itineraryId} trip={trip} />
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {needsVerification.length > 0 && (
-              <section className="trips-section">
-                <h2 className="trips-section__title">Needs verification</h2>
-                <p style={{ fontSize: "var(--text-sm)", color: "var(--ink-muted)" }}>
-                  Privately saved itineraries whose ticket didn&apos;t match yet.
-                  Other travellers cannot see these trips, and fellow-traveller
-                  details remain locked until verified.
-                </p>
-                <div className="grid-3">
-                  {needsVerification.map((trip) => (
+                <div className="grid-2">
+                  {upcoming.map((trip) => (
                     <TripCard
                       key={trip.itineraryId}
+                      userId={userId}
                       trip={trip}
+                      airports={airports}
                       onVerifyClick={setVerifyingTrip}
                     />
                   ))}
@@ -110,12 +89,19 @@ export function TripsPage({ userId }: { userId: string }) {
               </section>
             )}
 
-            {pastOrCancelled.length > 0 && (
+            {history.length > 0 && (
               <section className="trips-section">
-                <h2 className="trips-section__title">Past &amp; cancelled</h2>
-                <div className="grid-3">
-                  {pastOrCancelled.map((trip) => (
-                    <TripCard key={trip.itineraryId} trip={trip} />
+                <h2 className="trips-section__title">
+                  Past, closed &amp; cancelled
+                </h2>
+                <div className="grid-2">
+                  {history.map((trip) => (
+                    <TripCard
+                      key={trip.itineraryId}
+                      userId={userId}
+                      trip={trip}
+                      airports={airports}
+                    />
                   ))}
                 </div>
               </section>

@@ -1,6 +1,7 @@
 import { Navigate } from "react-router-dom";
 import type { CurrentUser } from "@/types/auth";
 import { ChatsPage } from "@/features/chat/ChatsPage";
+import { HomePage } from "@/features/home/HomePage";
 import { LandingPage } from "@/features/landing/LandingPage";
 import { ProfilePage } from "@/features/profile/ProfilePage";
 import { TravelPage } from "@/features/travel/TravelPage";
@@ -15,7 +16,7 @@ export function HomeRoute({
 }) {
   if (!user) return <LandingPage loginUrl={loginUrl} />;
   if (!user.profileCompleted) return <Navigate replace to="/complete-profile" />;
-  return <TravelPage userId={user.id} name={user.name} />;
+  return <HomePage userId={user.id} name={user.name} />;
 }
 
 export function CompleteProfileRoute({ user }: { user: CurrentUser | null }) {
@@ -23,15 +24,10 @@ export function CompleteProfileRoute({ user }: { user: CurrentUser | null }) {
   return <ProfilePage user={user} mode="onboarding" />;
 }
 
-export function TravelRoute({
-  user,
-  loginUrl,
-}: {
-  user: CurrentUser | null;
-  loginUrl: string;
-}) {
+export function TravelRoute({ user }: { user: CurrentUser | null }) {
   if (!user) return <Navigate replace to="/" />;
-  return <HomeRoute user={user} loginUrl={loginUrl} />;
+  if (!user.profileCompleted) return <Navigate replace to="/complete-profile" />;
+  return <TravelPage userId={user.id} name={user.name} />;
 }
 
 export function TripsRoute({ user }: { user: CurrentUser | null }) {

@@ -1,22 +1,9 @@
 import { useState } from "react";
 import { Button, Icon } from "@/components";
-import { DEPARTURE_ENTRIES, type SeatMood } from "./data";
-
-type FilterValue = "all" | SeatMood;
-
-const FILTERS: { value: FilterValue; label: string }[] = [
-  { value: "all", label: "All seats" },
-  { value: "window", label: "Window" },
-  { value: "aisle", label: "Aisle" },
-];
+import { DEPARTURE_ENTRIES } from "./data";
 
 export function BoardingFeedPreview() {
-  const [filter, setFilter] = useState<FilterValue>("all");
   const [wavedIds, setWavedIds] = useState<Record<string, boolean>>({});
-
-  const visibleEntries = DEPARTURE_ENTRIES.filter(
-    (entry) => filter === "all" || entry.seatMood === filter,
-  );
 
   function toggleWave(id: string) {
     setWavedIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -25,40 +12,23 @@ export function BoardingFeedPreview() {
   return (
     <section id="departures" className="page-section">
       <div className="container stack-md">
-        <div className="section-header section-header--split">
-          <div className="section-header">
-            <span className="eyebrow">Departures</span>
-            <h2 className="section-title">Upcoming routes on the board</h2>
-          </div>
-
-          <div
-            className="tab-group"
-            role="group"
-            aria-label="Filter travellers by seat preference"
-          >
-            {FILTERS.map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                className="tab-btn"
-                aria-pressed={filter === item.value}
-                onClick={() => setFilter(item.value)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+        <div className="section-header">
+          <span className="eyebrow">Example entries</span>
+          <h2 className="section-title">Sample flight board</h2>
+          <p className="ledger-demo-note">
+            Example entries only—these are not live flights, people, or counts.
+          </p>
         </div>
 
         <div className="ledger">
           <div className="ledger-head" aria-hidden="true">
             <span>Route</span>
             <span>Flight</span>
-            <span>Traveller</span>
-            <span style={{ textAlign: "right" }}>Connect</span>
+            <span>Example profile</span>
+            <span style={{ textAlign: "right" }}>Preview</span>
           </div>
 
-          {visibleEntries.map((entry) => {
+          {DEPARTURE_ENTRIES.map((entry) => {
             const sent = Boolean(wavedIds[entry.id]);
             return (
               <article key={entry.id} className="ledger-row">
@@ -69,12 +39,7 @@ export function BoardingFeedPreview() {
                   </div>
 
                   <div>
-                    <div className="ledger-cell__primary">
-                      {entry.flight} · {entry.seat}
-                    </div>
-                    <div className="ledger-cell__secondary">
-                      {entry.seatMood === "window" ? "Window" : "Aisle"}
-                    </div>
+                    <div className="ledger-cell__primary">{entry.flight}</div>
                   </div>
                 </div>
 
@@ -95,10 +60,13 @@ export function BoardingFeedPreview() {
                   <Button
                     variant={sent ? "wave-sent" : "secondary"}
                     size="sm"
+                    aria-pressed={sent}
                     onClick={() => toggleWave(entry.id)}
                   >
                     {sent && <Icon name="check" size={14} />}
-                    <span>{sent ? "Wave sent" : "Say hi"}</span>
+                    <span>
+                      {sent ? "Demo only—no message sent" : "Try a demo wave"}
+                    </span>
                   </Button>
                 </div>
               </article>
@@ -107,8 +75,8 @@ export function BoardingFeedPreview() {
         </div>
 
         <p className="ledger-foot">
-          Example entries shown prior to sign-in. Add your own itinerary to view live
-          matches on your route.
+          Connections and messaging aren&apos;t available yet. Sign in and verify
+          your ticket to see eligible visible people on your flight.
         </p>
       </div>
     </section>

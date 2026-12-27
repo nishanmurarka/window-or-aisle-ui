@@ -11,21 +11,21 @@ export interface AppNavItem {
 export const APP_NAV_ITEMS: AppNavItem[] = [
   {
     to: "/",
+    label: "Home",
+    icon: "home",
+    match: (path) => path === "/",
+  },
+  {
+    to: "/travel",
     label: "Explore",
     icon: "compass",
-    match: (path) => path === "/" || path === "/travel",
+    match: (path) => path === "/travel",
   },
   {
     to: "/trips",
     label: "My Trips",
     icon: "plane",
     match: (path) => path === "/trips",
-  },
-  {
-    to: "/chats",
-    label: "Chats",
-    icon: "forum",
-    match: (path) => path === "/chats",
   },
   {
     to: "/profile",

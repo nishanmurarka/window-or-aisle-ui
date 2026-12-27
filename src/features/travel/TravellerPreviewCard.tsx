@@ -1,34 +1,40 @@
-import { BoardingPass, Button, Icon } from "@/components";
+import { Button, Card, Icon } from "@/components";
 
 export function TravellerPreviewCard({
+  count,
   onUnlockClick,
 }: {
+  count: number | undefined;
   onUnlockClick: () => void;
 }) {
+  const hasKnownCount = typeof count === "number";
+  const heading =
+    hasKnownCount && count > 0
+      ? `${count} ${count === 1 ? "person is" : "people are"} visible on this flight.`
+      : hasKnownCount && count === 0
+        ? "Nobody here yet."
+        : "Verify your ticket to see who's flying.";
+
+  const description =
+    hasKnownCount && count === 0
+      ? "Profiles are unlocked by ticket matching. Counts cover eligible visible accounts only, not the passenger manifest."
+      : "Verify your ticket to see who's flying. Counts cover eligible visible accounts only, not the passenger manifest. Individual profiles stay private until your ticket details match this flight.";
+
   return (
-    <BoardingPass
-      body={
-        <div className="pass-head">
-          <div className="pass-identity">
-            <span className="avatar avatar--locked" aria-hidden="true">
-              <Icon name="lock" size={16} />
-            </span>
-            <div className="pass-meta">
-              <h3 className="pass-name">Anonymous traveller</h3>
-              <p className="pass-route mono">Match ticket to view profile</p>
-            </div>
-          </div>
-        </div>
-      }
-      stub={
-        <>
-          <span className="pass-flight mono">LOCKED</span>
-          <Button variant="secondary" size="sm" onClick={onUnlockClick}>
-            <Icon name="lock" size={13} />
-            <span>Locked profile</span>
-          </Button>
-        </>
-      }
-    />
+    <Card paddedLarge className="preview-summary-card">
+      <div className="preview-summary-card__icon" aria-hidden="true">
+        <Icon name="lock" size={20} />
+      </div>
+      <div className="preview-summary-card__copy">
+        <h3 className="preview-summary-card__title">{heading}</h3>
+        <p className="preview-summary-card__text">{description}</p>
+      </div>
+      <div>
+        <Button variant="primary" size="md" onClick={onUnlockClick}>
+          <Icon name="ticket" size={15} />
+          <span>Verify your ticket</span>
+        </Button>
+      </div>
+    </Card>
   );
 }

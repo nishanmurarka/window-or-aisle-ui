@@ -8,6 +8,7 @@ import type {
   VerifyItineraryResponse,
 } from "@/types/travel";
 import { ApiError } from "@/lib/api-error";
+import { normalizeIntentions } from "./intentions";
 
 export const MAX_TICKET_FILE_BYTES = 5 * 1024 * 1024;
 export const ACCEPTED_TICKET_MIME_TYPES = [
@@ -34,15 +35,14 @@ export function isFlightIdentityMatched(
 
 export function canUnlockTravellers(
   trip:
-    | Pick<SavedTripRecord, "itineraryStatus" | "verificationStatus">
+    | Pick<SavedTripRecord, "itineraryStatus" | "verificationStatus" | "discoveryOpen">
     | null
     | undefined,
 ): boolean {
-  return (
-    Boolean(trip) &&
-    trip!.itineraryStatus === "ACTIVE" &&
-    isFlightIdentityMatched(trip!.verificationStatus)
-  );
+  if (!trip) return false;
+  if (trip.itineraryStatus !== "ACTIVE") return false;
+  if (trip.discoveryOpen === false) return false;
+  return isFlightIdentityMatched(trip.verificationStatus);
 }
 
 export function isFullTravellerSummary(
@@ -112,11 +112,20 @@ export function formatMismatchSummary(
   if (response.reasonCode === "NO_BARCODE_FOUND") {
     return "No readable barcode was found on the document.";
   }
-  if (response.reasonCode === "UNREADABLE_BCBP") {
+  if (
+    response.reasonCode === "UNREADABLE_BCBP" ||
+    response.reasonCode === "UNSUPPORTED_OR_MALFORMED_BARCODE"
+  ) {
     return "The barcode could not be read as a supported single-segment boarding pass.";
   }
-  if (response.reasonCode === "MULTI_SEGMENT_UNSUPPORTED") {
+  if (
+    response.reasonCode === "MULTI_SEGMENT_UNSUPPORTED" ||
+    response.reasonCode === "UNSUPPORTED_MULTI_LEG"
+  ) {
     return "Multi-segment tickets are not supported yet. Upload a single-flight boarding pass.";
+  }
+  if (response.reasonCode === "MULTIPLE_CONFLICTING_BARCODES") {
+    return "Multiple conflicting barcodes were found. Upload a single-flight boarding pass.";
   }
   return null;
 }
@@ -127,10 +136,13 @@ export function mapVerifyErrorMessage(error: unknown): string {
       case 400:
         return error.message || "Invalid file or flight details. No trip was saved.";
       case 401:
-        return "Your session expired. Sign in again to verify your trip.";
+        return "Your session expired. Sign in again to verify your flight.";
       case 403:
         return "Complete your profile before verifying a trip.";
       case 409:
+        if (error.code === "TRIP_DISCOVERY_CLOSED") {
+          return "Discovery has closed for this trip.";
+        }
         return "This itinerary was previously cancelled and cannot be re-verified.";
       case 413:
         return "File is too large or exceeds image dimension limits. Upload a smaller PDF, JPG, or PNG (max 5 MB).";
@@ -145,6 +157,28 @@ export function mapVerifyErrorMessage(error: unknown): string {
     }
   }
   return "Could not reach the server. Check your connection and check My Trips before retrying.";
+}
+
+export function mapPreferencesErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.code === "TRIP_DISCOVERY_CLOSED") {
+      return "Discovery has closed for this trip.";
+    }
+    if (error.code === "ITINERARY_NOT_VERIFIED") {
+      return "Verify your ticket before making this trip visible.";
+    }
+    if (error.status === 404 || error.code === "ITINERARY_NOT_FOUND") {
+      return "This trip could not be found.";
+    }
+    if (error.status === 401) {
+      return "Your session expired. Sign in again to update preferences.";
+    }
+    if (error.status === 403) {
+      return "Complete your profile before updating preferences.";
+    }
+    return error.message || "Could not save trip preferences. Please try again.";
+  }
+  return "Could not save trip preferences. Check your connection and try again.";
 }
 
 export function toSavedTripRecord(
@@ -163,6 +197,8 @@ export function toSavedTripRecord(
     departureDate: response.departureDate,
     originAirport: response.originAirport.toUpperCase(),
     destinationAirport: response.destinationAirport.toUpperCase(),
+    departureAt: previous?.departureAt ?? null,
+    arrivalAt: previous?.arrivalAt ?? null,
     verificationStatus: preserveMatch
       ? previous.verificationStatus
       : response.verificationStatus,
@@ -172,6 +208,27 @@ export function toSavedTripRecord(
     itineraryStatus: response.itineraryStatus,
     isVisible: preserveMatch ? previous.isVisible : response.isVisible,
     verifiedAt: preserveMatch ? previous.verifiedAt : response.verifiedAt,
+    // Preserve server-enriched discovery fields when verify response omits them; never fabricate 0 or true.
+    intentions:
+      response.intentions !== undefined
+        ? normalizeIntentions(response.intentions)
+        : (previous?.intentions ?? []),
+    discoveryClosesAt:
+      response.discoveryClosesAt !== undefined
+        ? response.discoveryClosesAt
+        : (previous?.discoveryClosesAt ?? null),
+    discoveryCutoffBasis:
+      response.discoveryCutoffBasis !== undefined
+        ? response.discoveryCutoffBasis
+        : (previous?.discoveryCutoffBasis ?? null),
+    discoveryOpen:
+      typeof response.discoveryOpen === "boolean"
+        ? response.discoveryOpen
+        : previous?.discoveryOpen,
+    visibleTravellerCount:
+      typeof response.visibleTravellerCount === "number"
+        ? response.visibleTravellerCount
+        : previous?.visibleTravellerCount,
     lastOutcome: response.verificationOutcome,
     lastReasonCode: response.reasonCode,
     lastMismatchedFields: Array.isArray(response.mismatchedFields)
@@ -201,6 +258,26 @@ export function itineraryToSavedTripRecord(
     itineraryStatus: itinerary.itineraryStatus,
     isVisible: itinerary.isVisible,
     verifiedAt: itinerary.verifiedAt ?? null,
+    intentions:
+      itinerary.intentions !== undefined
+        ? normalizeIntentions(itinerary.intentions)
+        : (previous?.intentions ?? []),
+    discoveryClosesAt:
+      itinerary.discoveryClosesAt !== undefined
+        ? itinerary.discoveryClosesAt
+        : null,
+    discoveryCutoffBasis:
+      itinerary.discoveryCutoffBasis !== undefined
+        ? itinerary.discoveryCutoffBasis
+        : null,
+    discoveryOpen:
+      typeof itinerary.discoveryOpen === "boolean"
+        ? itinerary.discoveryOpen
+        : undefined,
+    visibleTravellerCount:
+      typeof itinerary.visibleTravellerCount === "number"
+        ? itinerary.visibleTravellerCount
+        : undefined,
     lastOutcome: keepHints ? previous?.lastOutcome : undefined,
     lastReasonCode: keepHints ? previous?.lastReasonCode : undefined,
     lastMismatchedFields: keepHints
@@ -243,6 +320,25 @@ export function upsertSavedTrip(
   }
   const updated = toSavedTripRecord(response, existing[matchIdx]);
   return existing.map((item, idx) => (idx === matchIdx ? updated : item));
+}
+
+export function upsertSavedItinerary(
+  existing: SavedTripRecord[],
+  itinerary: ItineraryResponse,
+): SavedTripRecord[] {
+  const matchIdx = existing.findIndex(
+    (item) =>
+      item.itineraryId === itinerary.id ||
+      buildFlightIdentityKey(item) === buildFlightIdentityKey(itinerary),
+  );
+  const next = itineraryToSavedTripRecord(
+    itinerary,
+    matchIdx >= 0 ? existing[matchIdx] : undefined,
+  );
+  if (matchIdx === -1) {
+    return [next, ...existing];
+  }
+  return existing.map((item, idx) => (idx === matchIdx ? next : item));
 }
 
 export function findTripForFlight(

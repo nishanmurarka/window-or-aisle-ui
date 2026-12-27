@@ -9,7 +9,7 @@ export function ChatsPage() {
           <span className="eyebrow">Messaging</span>
           <h1 className="travel-hero__title">Chats</h1>
           <p className="section-subtitle" style={{ maxWidth: "54ch" }}>
-            Direct conversations with matched travellers are coming soon.
+            Connections aren&apos;t available yet.
           </p>
         </header>
 
@@ -23,17 +23,16 @@ export function ChatsPage() {
               maxWidth: "52ch",
             }}
           >
-            <span className="pill pill--window">Coming soon</span>
             <h2 style={{ fontSize: "var(--text-xl)" }}>
-              Calm, opt-in messaging is on the roadmap
+              Messaging is not available yet
             </h2>
             <p style={{ fontSize: "var(--text-sm)" }}>
-              For now, add your upcoming itineraries on Explore so fellow travellers
-              on your route can discover you.
+              For now, add your upcoming flights on Explore to see eligible
+              visible people on the same flight.
             </p>
-            <Link to="/" className="btn btn--secondary">
+            <Link to="/travel" className="btn btn--secondary">
               <Icon name="compass" size={15} />
-              <span>Explore travellers</span>
+              <span>Explore flights</span>
             </Link>
           </div>
         </Card>

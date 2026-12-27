@@ -1,126 +1,269 @@
 import { useState, type RefObject } from "react";
+import { Link } from "react-router-dom";
 import type {
   FlightIdentity,
   SavedTripRecord,
   TravellerView,
+  ViewerAccess,
 } from "@/types/travel";
-import { Button, EmptyState } from "@/components";
+import { Button, EmptyState, Icon, Problem } from "@/components";
 import { TravellerCard } from "./TravellerCard";
 import { TravellerPreviewCard } from "./TravellerPreviewCard";
+import { TravelIntentionsEditor } from "./TravelIntentionsEditor";
 import { TripVerificationBanner } from "./TripVerificationBanner";
 import { isFullTravellerSummary } from "./verification";
 
 interface TravellerResultsProps {
   sectionRef: RefObject<HTMLElement | null>;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  userId: string;
   flight: FlightIdentity | null;
   trip: SavedTripRecord | null;
+  viewerAccess: ViewerAccess | undefined;
+  totalVisibleTravellers: number | undefined;
   travellers: TravellerView[];
   hasMore: boolean;
   isLoadingMore: boolean;
+  loadMoreError: Error | null;
+  listRefreshedNotice: boolean;
   onLoadMore: () => void;
   onVerifyClick: () => void;
+  onPreferencesSaved?: () => void;
+  onExploreClick?: () => void;
 }
 
 export function TravellerResults({
   sectionRef,
+  headingRef,
+  userId,
   flight,
   trip,
+  viewerAccess,
+  totalVisibleTravellers,
   travellers,
   hasMore,
   isLoadingMore,
+  loadMoreError,
+  listRefreshedNotice,
   onLoadMore,
   onVerifyClick,
+  onPreferencesSaved,
+  onExploreClick,
 }: TravellerResultsProps) {
-  const hasFullProfiles = travellers.some(isFullTravellerSummary);
-  const [expandedNotice, setExpandedNotice] = useState(false);
+  const [editingVibe, setEditingVibe] = useState(false);
+
+  const effectiveAccess: ViewerAccess =
+    viewerAccess === "FULL" || viewerAccess === "CLOSED"
+      ? viewerAccess
+      : "PREVIEW";
+
+  // Preserve undefined on PREVIEW when server omits/suppresses the aggregate count.
+  const knownCount =
+    typeof totalVisibleTravellers === "number"
+      ? totalVisibleTravellers
+      : undefined;
+  const fullTravellers =
+    effectiveAccess === "FULL"
+      ? travellers.filter(isFullTravellerSummary)
+      : [];
+  const fullDisplayCount =
+    typeof knownCount === "number" ? knownCount : fullTravellers.length;
+
+  const canEditVibe = Boolean(
+    effectiveAccess === "FULL" &&
+      trip &&
+      flight &&
+      trip.discoveryOpen !== false,
+  );
 
   return (
-    <section
-      ref={sectionRef}
-      className="results-section"
-      aria-live="polite"
-    >
+    <section ref={sectionRef} className="results-section" aria-live="polite">
       <div className="results-header">
-        <h2 style={{ fontSize: "var(--text-2xl)" }}>Fellow travellers</h2>
-        <span className="pill pill--window mono">
-          {travellers.length} found
-        </span>
+        <div className="results-header__title-group">
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className="results-heading"
+            style={{ fontSize: "var(--text-2xl)" }}
+          >
+            Who&apos;s on your flight?
+          </h2>
+          {flight && (
+            <p className="flight-header-meta mono">
+              {flight.flightNumber} · {flight.originAirport} →{" "}
+              {flight.destinationAirport} · {flight.departureDate}
+            </p>
+          )}
+        </div>
+
+        <div className="results-header__meta">
+          {effectiveAccess === "FULL" && fullTravellers.length > 0 && (
+            <>
+              <span className="pill pill--aisle">Best matches first</span>
+              <span className="pill pill--window mono">
+                {fullDisplayCount}{" "}
+                {fullDisplayCount === 1 ? "person" : "people"} on your flight
+              </span>
+            </>
+          )}
+        </div>
       </div>
 
-      <TripVerificationBanner
-        trip={trip}
-        travellerCount={travellers.length}
-        unlockedByServer={hasFullProfiles}
-        onVerifyClick={onVerifyClick}
-      />
-
-      {travellers.length === 0 ? (
-        <EmptyState
-          title="No traveller found"
-          description={
-            flight
-              ? `No visible travellers are listed on ${flight.flightNumber} (${flight.originAirport} → ${flight.destinationAirport}, ${flight.departureDate}) yet. You can still match your ticket above to save this trip.`
-              : "No visible travellers are listed on this flight right now."
-          }
-        />
-      ) : hasFullProfiles ? (
-        <>
-          <div className="grid-3">
-            {travellers.map((traveller, index) =>
-              isFullTravellerSummary(traveller) ? (
-                <TravellerCard
-                  key={traveller.userId}
-                  traveller={traveller}
-                  index={index}
-                />
-              ) : (
-                <TravellerPreviewCard
-                  key={`preview-${index}`}
-                  onUnlockClick={onVerifyClick}
-                />
-              ),
-            )}
-          </div>
-          <p className="results-footnote">
-            {expandedNotice
-              ? "Connections and chat endpoints are not available on the backend yet."
-              : "Showing server-permitted profile fields. Connection requests and chat will appear once enabled by the backend."}
-            {!expandedNotice && (
-              <>
-                {" "}
-                <button
-                  type="button"
-                  className="inline-note-btn"
-                  onClick={() => setExpandedNotice(true)}
-                >
-                  Why can&apos;t I connect yet?
-                </button>
-              </>
-            )}
-          </p>
-        </>
-      ) : (
-        <div className="grid-3">
-          {travellers.map((_, index) => (
-            <TravellerPreviewCard
-              key={`preview-${index}`}
-              onUnlockClick={onVerifyClick}
-            />
-          ))}
+      {listRefreshedNotice && (
+        <div className="alert alert--info" role="status">
+          <Icon name="info" size={16} />
+          <span>List refreshed with latest preferences.</span>
         </div>
       )}
 
-      {hasFullProfiles && hasMore && (
-        <div className="pagination" style={{ justifyContent: "center" }}>
-          <Button
-            variant="secondary"
-            size="sm"
-            loading={isLoadingMore}
-            onClick={onLoadMore}
-          >
-            {isLoadingMore ? "Loading…" : "Load more"}
-          </Button>
-        </div>
+      {effectiveAccess === "FULL" ? (
+        <>
+          <div className="compact-status-bar" role="status">
+            <span className="compact-status-bar__text">
+              <span className="traveller-row__verified" aria-hidden="true">
+                <Icon name="check" size={11} />
+              </span>
+              <span>
+                {trip?.verificationStatus === "VERIFIED"
+                  ? "Verified"
+                  : "Ticket details matched"}
+                {trip
+                  ? trip.isVisible
+                    ? " · Visible"
+                    : " · Private"
+                  : ""}
+              </span>
+            </span>
+            <div className="compact-status-bar__actions">
+              {canEditVibe && (
+                <button
+                  type="button"
+                  className="inline-note-btn"
+                  onClick={() => setEditingVibe((prev) => !prev)}
+                >
+                  {editingVibe ? "Done" : "Edit vibe"}
+                </button>
+              )}
+              <Link to="/trips" className="compact-status-bar__link">
+                Manage trip
+              </Link>
+            </div>
+          </div>
+
+          {canEditVibe && editingVibe && trip && flight && (
+            <div className="discovery-vibe-panel">
+              <TravelIntentionsEditor
+                userId={userId}
+                itineraryId={trip.itineraryId}
+                flight={flight}
+                savedIntentions={trip.intentions}
+                heading="What's your travel vibe?"
+                compact
+                onSaved={() => {
+                  setEditingVibe(false);
+                  onPreferencesSaved?.();
+                }}
+              />
+            </div>
+          )}
+        </>
+      ) : effectiveAccess === "PREVIEW" ? (
+        <TripVerificationBanner
+          trip={trip}
+          viewerAccess={effectiveAccess}
+          travellerCount={knownCount}
+          onVerifyClick={onVerifyClick}
+        />
+      ) : null}
+
+      {effectiveAccess === "CLOSED" ? (
+        <EmptyState
+          title="Discovery has closed for this flight."
+          description={
+            flight
+              ? `${flight.flightNumber} · ${flight.originAirport} → ${flight.destinationAirport} · ${flight.departureDate}`
+              : "Discovery for this flight is no longer open."
+          }
+          action={
+            <div className="empty-state__actions">
+              <Link to="/trips" className="btn btn--secondary btn--sm">
+                Back to my trips
+              </Link>
+              {onExploreClick ? (
+                <Button variant="primary" size="sm" onClick={onExploreClick}>
+                  Explore flights
+                </Button>
+              ) : (
+                <Link to="/travel" className="btn btn--primary btn--sm">
+                  Explore flights
+                </Link>
+              )}
+            </div>
+          }
+        />
+      ) : effectiveAccess === "PREVIEW" ? (
+        <TravellerPreviewCard
+          count={knownCount}
+          onUnlockClick={onVerifyClick}
+        />
+      ) : fullTravellers.length === 0 ? (
+        <EmptyState
+          title="Nobody here yet."
+          description="Nobody eligible is visible on this flight right now."
+          action={
+            <div className="empty-state__actions">
+              <Link to="/trips" className="btn btn--secondary btn--sm">
+                Back to my trips
+              </Link>
+              {onExploreClick ? (
+                <Button variant="primary" size="sm" onClick={onExploreClick}>
+                  Explore flights
+                </Button>
+              ) : (
+                <Link to="/travel" className="btn btn--primary btn--sm">
+                  Explore flights
+                </Link>
+              )}
+            </div>
+          }
+        />
+      ) : (
+        <>
+          <p className="results-footnote">
+            Connections aren&apos;t available yet. Counts cover eligible visible
+            accounts only, excluding you.
+          </p>
+
+          <div className="traveller-list">
+            {fullTravellers.map((traveller, index) => (
+              <TravellerCard
+                key={traveller.userId}
+                traveller={traveller}
+                index={index}
+              />
+            ))}
+          </div>
+
+          {loadMoreError && (
+            <Problem
+              error={loadMoreError}
+              message="Could not load more people. Please retry."
+            />
+          )}
+
+          {hasMore && (
+            <div className="pagination" style={{ justifyContent: "center" }}>
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={isLoadingMore}
+                onClick={onLoadMore}
+              >
+                {isLoadingMore ? "Loading…" : "Load more"}
+              </Button>
+            </div>
+          )}
+        </>
       )}
     </section>
   );

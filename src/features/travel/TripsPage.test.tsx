@@ -8,18 +8,23 @@ import type * as TravelApi from "./api";
 import { TripsPage } from "./TripsPage";
 
 const fetchItinerariesMock = vi.fn<() => Promise<ItineraryResponse[]>>();
+const patchPreferencesMock = vi.fn();
 
 vi.mock("./api", async () => {
   const actual = await vi.importActual<typeof TravelApi>("./api");
   return {
     ...actual,
+    fetchAirports: vi.fn().mockResolvedValue([]),
     fetchItineraries: () => fetchItinerariesMock(),
+    patchItineraryPreferences: (...args: unknown[]) =>
+      patchPreferencesMock(...args),
   };
 });
 
 afterEach(() => {
   cleanup();
   fetchItinerariesMock.mockReset();
+  patchPreferencesMock.mockReset();
 });
 
 function renderTrips() {
@@ -36,30 +41,41 @@ function renderTrips() {
 }
 
 describe("TripsPage", () => {
-  it("loads itineraries from GET /api/v1/itineraries and exposes View travellers for both verified and unverified active trips", async () => {
-    fetchItinerariesMock.mockResolvedValue([
+  it("splits upcoming open trips from closed/past/cancelled history, hides discover CTA on closed trips, and allows hiding past trips", async () => {
+    const items: ItineraryResponse[] = [
       {
         id: 1,
         flightId: 11,
         flightNumber: "6E930",
-        departureDate: "2026-12-25",
+        departureDate: "2099-12-25",
         originAirport: "DEL",
         destinationAirport: "CCU",
+        departureAt: "2099-12-25T06:00:00Z",
         verificationStatus: "DOCUMENT_MATCHED",
         verificationMethod: "BARCODE",
         itineraryStatus: "ACTIVE",
         isVisible: true,
+        intentions: ["AIRPORT_COFFEE"],
+        discoveryClosesAt: "2099-12-25T06:00:00Z",
+        discoveryCutoffBasis: "SCHEDULED_DEPARTURE",
+        discoveryOpen: true,
+        visibleTravellerCount: 3,
       },
       {
         id: 2,
         flightId: 12,
         flightNumber: "AI9533",
-        departureDate: "2026-12-28",
+        departureDate: "2099-12-28",
         originAirport: "BLR",
         destinationAirport: "CCU",
         verificationStatus: "UNVERIFIED",
         itineraryStatus: "ACTIVE",
         isVisible: false,
+        intentions: [],
+        discoveryClosesAt: "2099-12-27T18:30:00Z",
+        discoveryCutoffBasis: "DATE_ONLY",
+        discoveryOpen: true,
+        visibleTravellerCount: 1,
       },
       {
         id: 3,
@@ -68,9 +84,14 @@ describe("TripsPage", () => {
         departureDate: "2026-11-01",
         originAirport: "BOM",
         destinationAirport: "DEL",
-        verificationStatus: "UNVERIFIED",
-        itineraryStatus: "CANCELLED",
-        isVisible: false,
+        verificationStatus: "DOCUMENT_MATCHED",
+        itineraryStatus: "ACTIVE",
+        isVisible: true,
+        intentions: [],
+        discoveryClosesAt: "2026-10-31T18:30:00Z",
+        discoveryCutoffBasis: "DATE_ONLY",
+        discoveryOpen: false,
+        visibleTravellerCount: 0,
       },
       {
         id: 4,
@@ -82,9 +103,16 @@ describe("TripsPage", () => {
         verificationStatus: "DOCUMENT_MATCHED",
         verificationMethod: "BARCODE",
         itineraryStatus: "COMPLETED",
-        isVisible: true,
+        isVisible: false,
+        intentions: [],
+        discoveryClosesAt: "2026-10-15T05:00:00Z",
+        discoveryCutoffBasis: "SCHEDULED_DEPARTURE",
+        discoveryOpen: false,
+        visibleTravellerCount: 0,
       },
-    ]);
+    ];
+    fetchItinerariesMock.mockResolvedValue(items);
+    patchPreferencesMock.mockResolvedValueOnce({ ...items[2], isVisible: false });
 
     renderTrips();
 
@@ -95,17 +123,47 @@ describe("TripsPage", () => {
         { timeout: 4000 },
       ),
     ).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Needs verification" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Past & cancelled" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Past, closed & cancelled" }),
+    ).toBeTruthy();
 
-    const viewLinks = screen.getAllByRole("link", { name: /View travellers/i });
-    expect(viewLinks).toHaveLength(3);
-    expect(viewLinks[0].getAttribute("href")).toContain("flightNumber=6E930");
-    expect(viewLinks[1].getAttribute("href")).toContain("flightNumber=AI9533");
-    expect(viewLinks[2].getAttribute("href")).toContain("flightNumber=6E5191");
-    // Only the ACTIVE matched trip uses MATCHED stub label; COMPLETED matched stays COMPLETED
-    expect(screen.getAllByText("MATCHED")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Verify ticket" })).toBeTruthy();
+    // Prominent Add a flight button in header.
+    expect(
+      screen.getByRole("link", { name: /Add a flight/i }).getAttribute("href"),
+    ).toBe("/travel");
+
+    // Only upcoming open trips expose /travel deep links (never closed history trips).
+    const seeLinks = screen.getAllByRole("link", {
+      name: /See who's flying/i,
+    });
+    expect(seeLinks).toHaveLength(1);
+    expect(seeLinks[0].getAttribute("href")).toContain("/travel?");
+    expect(seeLinks[0].getAttribute("href")).toContain("flightNumber=6E930");
+
+    const viewFlightLinks = screen.getAllByRole("link", { name: /View flight/i });
+    expect(viewFlightLinks).toHaveLength(1);
+    expect(viewFlightLinks[0].getAttribute("href")).toContain("flightNumber=AI9533");
+
+    // Sentence-case status pill & collapsed vibe summary on compact trip card.
+    expect(screen.getByText("Completed")).toBeTruthy();
+    expect(screen.getByText(/1 vibe selected/i)).toBeTruthy();
+
+    // Closed visible trip does not claim to be visible to others.
+    expect(screen.getByText("Not shown (discovery closed)")).toBeTruthy();
+
+    // Date-only closed trip uses accurate phrasing, never "Departed".
+    expect(
+      screen.getAllByText(/Discovery closed \/ timing unavailable/i).length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText(/Departed/i)).toBeNull();
+
+    // Hiding a visible past/closed trip remains allowed.
+    const hideButtons = screen.getAllByRole("button", { name: "Hide my trip" });
+    expect(hideButtons).toHaveLength(2);
+    fireEvent.click(hideButtons[1]);
+    await waitFor(() => {
+      expect(patchPreferencesMock).toHaveBeenCalledWith(3, { isVisible: false });
+    });
   });
 
   it("shows an error state and retries fetching itineraries", async () => {
@@ -121,9 +179,7 @@ describe("TripsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 
     await waitFor(() => {
-      expect(
-        screen.getByText("No verified or pending trips yet"),
-      ).toBeTruthy();
+      expect(screen.getByText("No trips yet")).toBeTruthy();
     });
     expect(fetchItinerariesMock).toHaveBeenCalledTimes(2);
   });

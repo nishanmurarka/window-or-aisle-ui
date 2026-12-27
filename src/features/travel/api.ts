@@ -3,6 +3,7 @@ import type {
   FlightIdentity,
   FlightSearchParams,
   FlightSearchResult,
+  ItineraryPreferencesPatch,
   ItineraryResponse,
   TravellerDiscoveryParams,
   TravellerDiscoveryResponse,
@@ -50,13 +51,34 @@ export function fetchItineraries(): Promise<ItineraryResponse[]> {
   return authenticatedRequest<ItineraryResponse[]>("/itineraries", "GET");
 }
 
+export function patchItineraryPreferences(
+  itineraryId: number,
+  patch: ItineraryPreferencesPatch,
+): Promise<ItineraryResponse> {
+  const body: ItineraryPreferencesPatch = {};
+  if (patch.intentions !== undefined) {
+    body.intentions = patch.intentions;
+  }
+  if (patch.isVisible !== undefined) {
+    body.isVisible = patch.isVisible;
+  }
+  return authenticatedRequest<ItineraryResponse>(
+    `/itineraries/${itineraryId}/preferences`,
+    "PATCH",
+    body,
+  );
+}
+
 export function discoverTravellers(
   params: TravellerDiscoveryParams,
+  signal?: AbortSignal,
 ): Promise<TravellerDiscoveryResponse> {
   const query = buildTravellerDiscoveryQuery(params);
   return authenticatedRequest<TravellerDiscoveryResponse>(
     `/travellers?${query}`,
     "GET",
+    undefined,
+    signal,
   );
 }
 

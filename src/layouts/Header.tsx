@@ -13,7 +13,6 @@ interface HeaderProps {
 
 const LANDING_LINKS = [
   { href: "#departures", label: "Departures" },
-  { href: "#seating", label: "Seating" },
   { href: "#process", label: "Process" },
 ];
 
