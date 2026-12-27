@@ -74,6 +74,13 @@ export function ProfilePage({
       );
       const confirmed = await fetchCurrentUser();
       queryClient.setQueryData(queryKeys.currentUser, confirmed);
+      // Profile interest updates affect backend relevance ranking across all flights.
+      queryClient.removeQueries({
+        queryKey: queryKeys.travellersRoot(user.id),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.travellersRoot(user.id),
+      });
       if (confirmed && !confirmed.profileCompleted) {
         setFeedback(`Still needed: ${confirmed.missingFields.join(", ")}`);
         return;

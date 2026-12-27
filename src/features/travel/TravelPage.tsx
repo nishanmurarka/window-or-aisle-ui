@@ -1,13 +1,22 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import type {
   Airport,
+  DiscoveryCutoffBasis,
   FlightIdentity,
   FlightOption,
   FlightSearchFormValues,
   FlightSearchMode,
   TravellerView,
+  ViewerAccess,
 } from "@/types/travel";
 import {
   AirportAutocomplete,
@@ -19,6 +28,7 @@ import {
   Problem,
   TravellerSkeletonGrid,
 } from "@/components";
+import { ApiError } from "@/lib/api-error";
 import { queryKeys } from "@/lib/query-client";
 import { formatAirportDisplay } from "./airportSearch";
 import { discoverTravellers, searchFlights } from "./api";
@@ -28,7 +38,6 @@ import { useAirports } from "./useAirports";
 import { useSavedTrips } from "./useSavedTrips";
 import {
   buildFlightIdentityKey,
-  canUnlockTravellers,
   findTripForFlight,
   isFlightIdentityMatched,
   isFullTravellerSummary,
@@ -49,6 +58,8 @@ const INITIAL_FORM: FlightSearchFormValues = {
   flightNumber: "",
   departureDate: "",
 };
+
+const MAX_TIMER_DELAY_MS = 24 * 60 * 60 * 1000;
 
 function parseDeepLinkIdentity(params: URLSearchParams): FlightIdentity | null {
   const flightNumber = params.get("flightNumber")?.trim().toUpperCase();
@@ -82,6 +93,10 @@ function toFlightIdentity(
   };
 }
 
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "AbortError";
+}
+
 export function TravelPage({
   userId,
   name,
@@ -111,17 +126,270 @@ export function TravelPage({
     useState<FlightIdentity | null>(null);
   const [showCodeshares, setShowCodeshares] = useState(false);
   const [verifyDialogOpen, setVerifyDialogOpen] = useState(false);
+
   const [discoveredTravellers, setDiscoveredTravellers] = useState<
     TravellerView[]
   >([]);
+  const [viewerAccess, setViewerAccess] = useState<ViewerAccess | undefined>(
+    undefined,
+  );
+  const [discoveryClosesAt, setDiscoveryClosesAt] = useState<string | null>(
+    null,
+  );
+  const [discoveryCutoffBasis, setDiscoveryCutoffBasis] =
+    useState<DiscoveryCutoffBasis | null>(null);
+  const [totalVisibleTravellers, setTotalVisibleTravellers] = useState<
+    number | undefined
+  >(undefined);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMoreTravellers, setHasMoreTravellers] = useState(false);
   const [hasSearchedTravellers, setHasSearchedTravellers] = useState(false);
+  const [isLoadingInitial, setIsLoadingInitial] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [discoveryError, setDiscoveryError] = useState<Error | null>(null);
+  const [loadMoreError, setLoadMoreError] = useState<Error | null>(null);
+  const [listRefreshedNotice, setListRefreshedNotice] = useState(false);
 
   const travellersSectionRef = useRef<HTMLElement>(null);
   const shouldScrollToTravellersRef = useRef(false);
   const activeTravellerRequestKeyRef = useRef<string>("");
+  const requestGenerationRef = useRef(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const staleRecoveryUsedRef = useRef(false);
   const deepLinkHandledRef = useRef<string>("");
+
+  const abortActiveDiscovery = useCallback(() => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      deepLinkHandledRef.current = "";
+      abortActiveDiscovery();
+    };
+  }, [abortActiveDiscovery]);
+
+  const executeDiscovery = useCallback(
+    async (
+      identity: FlightIdentity,
+      options: { afterUserId?: string; isStaleRecovery?: boolean } = {},
+    ) => {
+      const { afterUserId, isStaleRecovery = false } = options;
+      const reqKey = buildFlightIdentityKey(identity);
+      const isPagination = Boolean(afterUserId);
+
+      // Cancel any obsolete in-flight discovery request before starting a new one.
+      abortActiveDiscovery();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      const generation = (requestGenerationRef.current += 1);
+      activeTravellerRequestKeyRef.current = reqKey;
+      setActiveFlightIdentity(identity);
+
+      if (!isPagination) {
+        if (!isStaleRecovery) {
+          staleRecoveryUsedRef.current = false;
+          setListRefreshedNotice(false);
+        }
+        setDiscoveredTravellers([]);
+        setNextCursor(null);
+        setHasMoreTravellers(false);
+        setLoadMoreError(null);
+        setDiscoveryError(null);
+        setIsLoadingInitial(true);
+        setIsLoadingMore(false);
+      } else {
+        setLoadMoreError(null);
+        setIsLoadingMore(true);
+      }
+
+      try {
+        const data = await discoverTravellers(
+          {
+            ...identity,
+            ...(afterUserId ? { afterUserId } : {}),
+          },
+          controller.signal,
+        );
+
+        // Guard against stale responses after switching flights, user change, or newer requests.
+        if (
+          requestGenerationRef.current !== generation ||
+          activeTravellerRequestKeyRef.current !== reqKey
+        ) {
+          return;
+        }
+
+        const access: ViewerAccess =
+          data?.viewerAccess === "FULL" ||
+          data?.viewerAccess === "CLOSED" ||
+          data?.viewerAccess === "PREVIEW"
+            ? data.viewerAccess
+            : "PREVIEW";
+
+        // Enforce server access strictly: only FULL keeps individual profiles or pagination cursor.
+        const rawBatch =
+          access === "FULL" && Array.isArray(data?.travellers)
+            ? data.travellers.filter(isFullTravellerSummary)
+            : [];
+
+        setViewerAccess(access);
+        setDiscoveryClosesAt(data?.discoveryClosesAt ?? null);
+        setDiscoveryCutoffBasis(data?.discoveryCutoffBasis ?? null);
+        setTotalVisibleTravellers(
+          typeof data?.totalVisibleTravellers === "number"
+            ? data.totalVisibleTravellers
+            : access === "CLOSED"
+              ? 0
+              : rawBatch.length,
+        );
+        setHasSearchedTravellers(true);
+        setHasMoreTravellers(
+          access === "FULL" && Boolean(data?.hasNext && data?.nextCursor),
+        );
+        setNextCursor(access === "FULL" ? (data?.nextCursor ?? null) : null);
+
+        if (!isPagination) {
+          setDiscoveredTravellers(rawBatch);
+          shouldScrollToTravellersRef.current = true;
+        } else {
+          // Preserve exact server order and defensively deduplicate repeated IDs on append.
+          setDiscoveredTravellers((prev) => {
+            const seen = new Set(
+              prev.filter(isFullTravellerSummary).map((item) => item.userId),
+            );
+            const appended = rawBatch.filter((item) => {
+              if (seen.has(item.userId)) return false;
+              seen.add(item.userId);
+              return true;
+            });
+            return [...prev, ...appended];
+          });
+        }
+
+        const scope =
+          access === "FULL"
+            ? "matched"
+            : access === "CLOSED"
+              ? "closed"
+              : "preview";
+        queryClient.setQueryData(
+          queryKeys.travellers(userId, identity, scope),
+          rawBatch,
+        );
+
+        // If verification occurred in the background, refresh cached My Trips right away.
+        const cachedTrips =
+          queryClient.getQueryData<
+            Array<{
+              itineraryStatus: string;
+              verificationStatus: string;
+              originAirport: string;
+              destinationAirport: string;
+              flightNumber: string;
+              departureDate: string;
+            }>
+          >(queryKeys.myTrips(userId)) ?? [];
+        const matchedLocal = cachedTrips.some(
+          (item) =>
+            buildFlightIdentityKey(item) === reqKey &&
+            item.itineraryStatus === "ACTIVE" &&
+            isFlightIdentityMatched(item.verificationStatus as never),
+        );
+        if (access === "FULL" && !matchedLocal) {
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.myTrips(userId),
+          });
+        }
+      } catch (error) {
+        if (isAbortError(error) || requestGenerationRef.current !== generation) {
+          return;
+        }
+
+        if (
+          error instanceof ApiError &&
+          error.status === 409 &&
+          error.code === "DISCOVERY_CURSOR_STALE"
+        ) {
+          // Discard old pages and restart from page one at most once.
+          setDiscoveredTravellers([]);
+          setNextCursor(null);
+          setHasMoreTravellers(false);
+          setLoadMoreError(null);
+
+          if (!staleRecoveryUsedRef.current) {
+            staleRecoveryUsedRef.current = true;
+            setListRefreshedNotice(true);
+            setIsLoadingMore(false);
+            void executeDiscovery(identity, { isStaleRecovery: true });
+            return;
+          }
+          setDiscoveryError(
+            new Error(
+              "Traveller availability kept changing. Please retry to refresh.",
+            ),
+          );
+          setIsLoadingInitial(false);
+          setIsLoadingMore(false);
+          return;
+        }
+
+        if (isPagination) {
+          setLoadMoreError(
+            error instanceof Error
+              ? error
+              : new Error("Could not load more travellers."),
+          );
+        } else {
+          // Never retain sensitive stale data after loss of access or failed initial request.
+          setDiscoveredTravellers([]);
+          setViewerAccess(undefined);
+          setNextCursor(null);
+          setHasMoreTravellers(false);
+          setTotalVisibleTravellers(undefined);
+          setDiscoveryError(
+            error instanceof Error
+              ? error
+              : new Error("Could not load fellow travellers."),
+          );
+        }
+      } finally {
+        if (requestGenerationRef.current === generation) {
+          setIsLoadingInitial(false);
+          setIsLoadingMore(false);
+        }
+      }
+    },
+    [abortActiveDiscovery, queryClient, userId],
+  );
+
+  // Schedule a local cutoff timer solely for timely UI refresh (clears private cards at cutoff and refetches).
+  useEffect(() => {
+    if (
+      !activeFlightIdentity ||
+      !discoveryClosesAt ||
+      viewerAccess === "CLOSED"
+    ) {
+      return;
+    }
+    const cutoffMs = Date.parse(discoveryClosesAt);
+    if (!Number.isFinite(cutoffMs)) return;
+    const delay = cutoffMs - Date.now();
+    if (delay <= 0) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setDiscoveredTravellers([]);
+      setNextCursor(null);
+      setHasMoreTravellers(false);
+      setViewerAccess("CLOSED");
+      setTotalVisibleTravellers(0);
+      void executeDiscovery(activeFlightIdentity);
+    }, Math.min(delay + 50, MAX_TIMER_DELAY_MS));
+
+    return () => window.clearTimeout(timer);
+  }, [activeFlightIdentity, discoveryClosesAt, executeDiscovery, viewerAccess]);
 
   const flightsMutation = useMutation({
     mutationFn: (values: FlightSearchFormValues) =>
@@ -134,63 +402,6 @@ export function TravelPage({
         ? result.flights
         : result.flights.filter((flight) => !flight.isCodeshare);
       setSelectedFlight(visible.length === 1 ? visible[0] : null);
-    },
-  });
-
-  const travellersMutation = useMutation({
-    mutationFn: ({
-      identity,
-      afterUserId,
-    }: {
-      identity: FlightIdentity;
-      afterUserId?: string;
-    }) => discoverTravellers({ ...identity, ...(afterUserId ? { afterUserId } : {}) }),
-    onSuccess: (data, variables) => {
-      const reqKey = buildFlightIdentityKey(variables.identity);
-      // Guard against stale responses after switching flights
-      if (activeTravellerRequestKeyRef.current !== reqKey) return;
-
-      const batch = Array.isArray(data?.travellers) ? data.travellers : [];
-      setHasSearchedTravellers(true);
-      setHasMoreTravellers(Boolean(data?.hasNext && data?.nextCursor));
-      setNextCursor(data?.nextCursor ?? null);
-      setDiscoveredTravellers((prev) => {
-        if (!variables.afterUserId) {
-          return batch;
-        }
-        const seen = new Set(
-          prev.filter(isFullTravellerSummary).map((item) => item.userId),
-        );
-        const appended = batch.filter(
-          (item) => !isFullTravellerSummary(item) || !seen.has(item.userId),
-        );
-        return [...prev, ...appended];
-      });
-
-      // Treat the server's actual response shape as authoritative for access scope
-      const hasFullProfiles = batch.some(isFullTravellerSummary);
-      const matchedTrip = findTripForFlight(
-        queryClient.getQueryData(queryKeys.myTrips(userId)) ?? [],
-        variables.identity,
-      );
-      const tripMatchedInCache = canUnlockTravellers(matchedTrip);
-      const scope =
-        hasFullProfiles || tripMatchedInCache ? "matched" : "preview";
-      queryClient.setQueryData(
-        queryKeys.travellers(userId, variables.identity, scope),
-        batch,
-      );
-
-      // If verification finished in the background, refresh cached My Trips right away
-      if (hasFullProfiles && !tripMatchedInCache) {
-        void queryClient.invalidateQueries({
-          queryKey: queryKeys.myTrips(userId),
-        });
-      }
-
-      if (!variables.afterUserId) {
-        shouldScrollToTravellersRef.current = true;
-      }
     },
   });
 
@@ -210,6 +421,18 @@ export function TravelPage({
     () => findTripForFlight(savedTrips, verifyTargetFlight),
     [savedTrips, verifyTargetFlight],
   );
+
+  // If the user's own trip closes or loses visibility/verification via cache update, refresh active discovery.
+  useEffect(() => {
+    if (!activeFlightIdentity || !currentTrip || !hasSearchedTravellers) return;
+    if (currentTrip.discoveryOpen === false && viewerAccess !== "CLOSED") {
+      setDiscoveredTravellers([]);
+      setNextCursor(null);
+      setHasMoreTravellers(false);
+      setViewerAccess("CLOSED");
+      setTotalVisibleTravellers(0);
+    }
+  }, [activeFlightIdentity, currentTrip, hasSearchedTravellers, viewerAccess]);
 
   const parsedFlightNumber = useMemo(
     () => parseFlightNumberInput(form.flightNumber),
@@ -242,9 +465,9 @@ export function TravelPage({
       behavior: prefersReducedMotion ? "auto" : "smooth",
       block: "start",
     });
-  }, [hasSearchedTravellers, travellersMutation.data]);
+  }, [hasSearchedTravellers]);
 
-  // Pre-populate and load travellers when navigated from My Trips "View travellers"
+  // Deep link from Home or My Trips loads discovery directly without repeating a flight search.
   useEffect(() => {
     const identity = parseDeepLinkIdentity(searchParams);
     if (!identity) return;
@@ -263,25 +486,29 @@ export function TravelPage({
       departureDate: identity.departureDate,
     });
     setFlightNumberTouched(false);
-    setActiveFlightIdentity(identity);
-    activeTravellerRequestKeyRef.current = key;
-    setDiscoveredTravellers([]);
-    setNextCursor(null);
-    setHasMoreTravellers(false);
-    setHasSearchedTravellers(false);
-    travellersMutation.mutate({ identity });
-    // Clear query params after consuming so subsequent searches start clean
-    setSearchParams({}, { replace: true });
-  }, [searchParams]);
+    void executeDiscovery(identity);
+    // Keep URL search params intact so reload/back preserves the direct link!
+  }, [executeDiscovery, searchParams]);
 
   function clearTravellerResults() {
+    abortActiveDiscovery();
+    requestGenerationRef.current += 1;
     activeTravellerRequestKeyRef.current = "";
+    staleRecoveryUsedRef.current = false;
     setActiveFlightIdentity(null);
     setDiscoveredTravellers([]);
+    setViewerAccess(undefined);
+    setDiscoveryClosesAt(null);
+    setDiscoveryCutoffBasis(null);
+    setTotalVisibleTravellers(undefined);
     setNextCursor(null);
     setHasMoreTravellers(false);
     setHasSearchedTravellers(false);
-    travellersMutation.reset();
+    setIsLoadingInitial(false);
+    setIsLoadingMore(false);
+    setDiscoveryError(null);
+    setLoadMoreError(null);
+    setListRefreshedNotice(false);
   }
 
   function resetResults() {
@@ -359,6 +586,10 @@ export function TravelPage({
     if (!formValid || flightsMutation.isPending) return;
     setSelectedFlight(null);
     clearTravellerResults();
+    deepLinkHandledRef.current = "";
+    if (searchParams.size > 0) {
+      setSearchParams({}, { replace: true });
+    }
     flightsMutation.mutate(form);
   }
 
@@ -375,31 +606,27 @@ export function TravelPage({
     }
   }
 
-  function runTravellerSearch(
-    identity: FlightIdentity,
-    afterUserId?: string,
-  ) {
-    if (travellersMutation.isPending) return;
-    activeTravellerRequestKeyRef.current = buildFlightIdentityKey(identity);
-    setActiveFlightIdentity(identity);
-    if (!afterUserId) {
-      setDiscoveredTravellers([]);
-      setNextCursor(null);
-      setHasMoreTravellers(false);
-      setHasSearchedTravellers(false);
-    }
-    travellersMutation.mutate({ identity, afterUserId });
-  }
-
   function handleFindFromSelection() {
     if (!selectedFlight) return;
     const params = flightToDiscoveryParams(selectedFlight, form.departureDate);
-    runTravellerSearch({
+    const identity: FlightIdentity = {
       flightNumber: params.flightNumber,
       originAirport: params.originAirport,
       destinationAirport: params.destinationAirport,
       departureDate: params.departureDate,
-    });
+    };
+    const key = buildFlightIdentityKey(identity);
+    deepLinkHandledRef.current = key;
+    setSearchParams(
+      {
+        flightNumber: identity.flightNumber,
+        departureDate: identity.departureDate,
+        originAirport: identity.originAirport,
+        destinationAirport: identity.destinationAirport,
+      },
+      { replace: true },
+    );
+    void executeDiscovery(identity);
   }
 
   function handleVerifyResult(response: {
@@ -416,11 +643,7 @@ export function TravelPage({
       (response.verificationStatus === "DOCUMENT_MATCHED" ||
         response.verificationStatus === "VERIFIED")
     ) {
-      // Re-fetch authorised traveller results for the same flight without reload
-      activeTravellerRequestKeyRef.current = buildFlightIdentityKey(
-        activeFlightIdentity,
-      );
-      travellersMutation.mutate({ identity: activeFlightIdentity });
+      void executeDiscovery(activeFlightIdentity);
     }
   }
 
@@ -600,7 +823,6 @@ export function TravelPage({
           </form>
         </Card>
 
-        {/* Step 2: Flight Search Error / Loading / Selection List */}
         {flightsMutation.error && (
           <div style={{ marginTop: "var(--space-6)" }}>
             <Problem error={flightsMutation.error} />
@@ -705,13 +927,6 @@ export function TravelPage({
                           {selectedFlight.destinationAirport} ·{" "}
                           {selectedFlight.departureTimeLabel}
                         </span>
-                        {hasSearchedTravellers &&
-                          !travellersMutation.isPending &&
-                          discoveredTravellers.length === 0 && (
-                            <span className="selected-flight-bar__status">
-                              No traveller found on this flight yet.
-                            </span>
-                          )}
                       </>
                     ) : (
                       <span
@@ -730,14 +945,12 @@ export function TravelPage({
                     variant="primary"
                     size="lg"
                     disabled={!selectedFlight}
-                    loading={travellersMutation.isPending}
+                    loading={isLoadingInitial}
                     onClick={handleFindFromSelection}
                   >
-                    {!travellersMutation.isPending && (
-                      <Icon name="users" size={16} />
-                    )}
+                    {!isLoadingInitial && <Icon name="users" size={16} />}
                     <span>
-                      {travellersMutation.isPending
+                      {isLoadingInitial
                         ? "Searching…"
                         : "Find Fellow Travelers"}
                     </span>
@@ -748,14 +961,24 @@ export function TravelPage({
           </section>
         )}
 
-        {/* Step 3: Gated Fellow Travellers Results */}
-        {travellersMutation.error && (
-          <div style={{ marginTop: "var(--space-6)" }}>
-            <Problem error={travellersMutation.error} />
+        {discoveryError && (
+          <div className="results-section stack-sm">
+            <Problem error={discoveryError} />
+            {activeFlightIdentity && (
+              <div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void executeDiscovery(activeFlightIdentity)}
+                >
+                  Retry
+                </Button>
+              </div>
+            )}
           </div>
         )}
 
-        {travellersMutation.isPending && discoveredTravellers.length === 0 && (
+        {isLoadingInitial && !discoveryError && (
           <section className="results-section" aria-live="polite">
             <h2 style={{ fontSize: "var(--text-2xl)" }}>
               Searching fellow travellers…
@@ -764,17 +987,24 @@ export function TravelPage({
           </section>
         )}
 
-        {hasSearchedTravellers && (
+        {hasSearchedTravellers && !isLoadingInitial && !discoveryError && (
           <TravellerResults
             sectionRef={travellersSectionRef}
             flight={activeFlightIdentity}
             trip={currentTrip}
+            viewerAccess={viewerAccess}
+            discoveryCutoffBasis={discoveryCutoffBasis}
+            totalVisibleTravellers={totalVisibleTravellers}
             travellers={discoveredTravellers}
             hasMore={hasMoreTravellers}
-            isLoadingMore={travellersMutation.isPending}
+            isLoadingMore={isLoadingMore}
+            loadMoreError={loadMoreError}
+            listRefreshedNotice={listRefreshedNotice}
             onLoadMore={() => {
-              if (activeFlightIdentity && nextCursor) {
-                runTravellerSearch(activeFlightIdentity, nextCursor);
+              if (activeFlightIdentity && nextCursor && !isLoadingMore) {
+                void executeDiscovery(activeFlightIdentity, {
+                  afterUserId: nextCursor,
+                });
               }
             }}
             onVerifyClick={() => setVerifyDialogOpen(true)}
@@ -791,6 +1021,11 @@ export function TravelPage({
         )}
         onClose={() => setVerifyDialogOpen(false)}
         onResult={handleVerifyResult}
+        onPreferencesSaved={() => {
+          if (activeFlightIdentity) {
+            void executeDiscovery(activeFlightIdentity);
+          }
+        }}
       />
     </section>
   );

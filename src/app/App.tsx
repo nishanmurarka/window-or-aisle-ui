@@ -70,9 +70,7 @@ export function App() {
                   />
                   <Route
                     path="/travel"
-                    element={
-                      <TravelRoute user={auth.user} loginUrl={googleLoginUrl} />
-                    }
+                    element={<TravelRoute user={auth.user} />}
                   />
                   <Route
                     path="/trips"

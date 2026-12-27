@@ -88,6 +88,7 @@ export async function authenticatedRequest<T>(
   path: string,
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" = "GET",
   data?: unknown,
+  signal?: AbortSignal,
 ): Promise<T> {
   const tokenUsed = accessToken ?? (await refreshAccessToken());
   const isFormData = typeof FormData !== "undefined" && data instanceof FormData;
@@ -95,6 +96,7 @@ export async function authenticatedRequest<T>(
   const send = (jwt: string) =>
     rawRequest<T>(path, {
       method,
+      signal,
       headers: {
         Authorization: `Bearer ${jwt}`,
         ...(data === undefined || isFormData

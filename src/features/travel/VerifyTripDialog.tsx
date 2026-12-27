@@ -8,8 +8,13 @@ import {
   type FormEvent,
 } from "react";
 import { Link } from "react-router-dom";
-import type { FlightIdentity, VerifyItineraryResponse } from "@/types/travel";
+import type {
+  FlightIdentity,
+  TravelIntention,
+  VerifyItineraryResponse,
+} from "@/types/travel";
 import { Button, Icon } from "@/components";
+import { TravelIntentionsEditor } from "./TravelIntentionsEditor";
 import { useVerifyItinerary } from "./useVerifyItinerary";
 import {
   buildFlightIdentityKey,
@@ -27,6 +32,7 @@ export interface VerifyTripDialogProps {
   alreadyMatched?: boolean;
   onClose: () => void;
   onResult?: (response: VerifyItineraryResponse) => void;
+  onPreferencesSaved?: (intentions: TravelIntention[]) => void;
 }
 
 export function VerifyTripDialog({
@@ -36,6 +42,7 @@ export function VerifyTripDialog({
   alreadyMatched = false,
   onClose,
   onResult,
+  onPreferencesSaved,
 }: VerifyTripDialogProps) {
   const titleId = useId();
   const descId = useId();
@@ -51,12 +58,12 @@ export function VerifyTripDialog({
   const [isDragging, setIsDragging] = useState(false);
   const [latestResult, setLatestResult] =
     useState<VerifyItineraryResponse | null>(null);
+  const [savedIntentions, setSavedIntentions] = useState<TravelIntention[]>([]);
 
   const verifyMutation = useVerifyItinerary(userId);
   const flightKey = flight ? buildFlightIdentityKey(flight) : "";
   const isUploading = verifyMutation.isPending;
 
-  // Reset transient state and clear File reference whenever closed or flight changes
   useEffect(() => {
     sessionRef.current += 1;
     setSelectedFile(null);
@@ -65,12 +72,12 @@ export function VerifyTripDialog({
     setIsVisibleOptIn(false);
     setIsDragging(false);
     setLatestResult(null);
+    setSavedIntentions([]);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
   }, [open, flightKey]);
 
-  // Focus management & scroll lock while dialog is open
   useEffect(() => {
     if (!open) return;
     lastFocusedRef.current = document.activeElement as HTMLElement | null;
@@ -146,9 +153,11 @@ export function VerifyTripDialog({
       { flight, file: selectedFile, isVisible: isVisibleOptIn },
       {
         onSuccess: (response) => {
-          // Ignore stale responses if dialog closed or flight changed mid-upload
           if (sessionRef.current !== requestSession) return;
           setLatestResult(response);
+          setSavedIntentions(
+            Array.isArray(response.intentions) ? response.intentions : [],
+          );
           setSelectedFile(null);
           if (fileInputRef.current) fileInputRef.current.value = "";
           onResult?.(response);
@@ -169,6 +178,7 @@ export function VerifyTripDialog({
     !matchedOutcome &&
     (alreadyMatched || isFlightIdentityMatched(latestResult.verificationStatus));
   const mismatchDetail = latestResult ? formatMismatchSummary(latestResult) : null;
+  const discoveryClosed = latestResult?.discoveryOpen === false;
 
   return (
     <div
@@ -227,11 +237,31 @@ export function VerifyTripDialog({
                     ? "Your existing trip record was updated for this flight."
                     : "Your itinerary is now saved in My Trips."}
                   {latestResult.isVisible
-                    ? " Your profile is visible to other matched travellers on this flight."
-                    : " Your profile stays private on this flight."}
+                    ? " Your profile is visible to eligible fellow travellers on this flight."
+                    : discoveryClosed
+                      ? " Discovery has closed for this trip, so your profile stays private."
+                      : " Your profile stays private on this flight."}
                 </span>
               </div>
             </div>
+
+            {!discoveryClosed && (
+              <div className="modal-preferences-step">
+                <TravelIntentionsEditor
+                  userId={userId}
+                  itineraryId={latestResult.itineraryId}
+                  flight={flight}
+                  savedIntentions={savedIntentions}
+                  heading="Optional: what are you up for?"
+                  compact
+                  onSaved={(next) => {
+                    setSavedIntentions(next);
+                    onPreferencesSaved?.(next);
+                  }}
+                />
+              </div>
+            )}
+
             <p className="modal-footnote">
               Barcode matching checks flight details only—it is not airline booking
               confirmation or passenger identity verification.
@@ -365,8 +395,8 @@ export function VerifyTripDialog({
                 onChange={(event) => setIsVisibleOptIn(event.target.checked)}
               />
               <span>
-                Show my profile to other matched travellers on this flight
-                (optional—matching alone keeps you hidden).
+                Only eligible fellow travellers on this flight can see my profile
+                (optional—matching alone keeps you private).
               </span>
             </label>
 
@@ -423,7 +453,11 @@ export function VerifyTripDialog({
                 disabled={!selectedFile}
                 loading={isUploading}
               >
-                {isUploading ? "Scanning…" : latestResult ? "Retry verification" : "Verify ticket"}
+                {isUploading
+                  ? "Scanning…"
+                  : latestResult
+                    ? "Retry verification"
+                    : "Verify ticket"}
               </Button>
             </div>
           </form>

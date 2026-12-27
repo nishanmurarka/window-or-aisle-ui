@@ -6,7 +6,7 @@ const STATUS_CONFIG: Record<
   { label: string; className: string; showCheck?: boolean }
 > = {
   DOCUMENT_MATCHED: {
-    label: "Ticket matched",
+    label: "Ticket details matched",
     className: "pill pill--window",
     showCheck: true,
   },

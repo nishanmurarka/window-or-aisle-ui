@@ -31,7 +31,7 @@ export function ChatsPage() {
               For now, add your upcoming itineraries on Explore so fellow travellers
               on your route can discover you.
             </p>
-            <Link to="/" className="btn btn--secondary">
+            <Link to="/travel" className="btn btn--secondary">
               <Icon name="compass" size={15} />
               <span>Explore travellers</span>
             </Link>

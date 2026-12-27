@@ -26,7 +26,12 @@ export type IconName =
   | "chevron-down"
   | "lock"
   | "upload"
-  | "file";
+  | "file"
+  | "home"
+  | "coffee"
+  | "car"
+  | "globe"
+  | "eye";
 
 interface IconProps {
   name: IconName;
@@ -255,6 +260,46 @@ export function Icon({ name, size = 18, className }: IconProps) {
         <svg {...common}>
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
           <polyline points="14 2 14 8 20 8" />
+        </svg>
+      );
+    case "home":
+      return (
+        <svg {...common}>
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9.5V20h14V9.5" />
+          <path d="M9.5 20v-6h5v6" />
+        </svg>
+      );
+    case "coffee":
+      return (
+        <svg {...common}>
+          <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
+          <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
+          <path d="M6 2v3M10 2v3M14 2v3" />
+        </svg>
+      );
+    case "car":
+      return (
+        <svg {...common}>
+          <path d="M5 17h14M6 17a2 2 0 1 1-4 0M22 17a2 2 0 1 1-4 0" />
+          <path d="M3 11l2.2-5h13.6L21 11v6H3v-6Z" />
+          <circle cx="7.5" cy="14" r="1" />
+          <circle cx="16.5" cy="14" r="1" />
+        </svg>
+      );
+    case "globe":
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="9.5" />
+          <path d="M2.5 12h19" />
+          <path d="M12 2.5a14 14 0 0 1 0 19M12 2.5a14 14 0 0 0 0 19" />
+        </svg>
+      );
+    case "eye":
+      return (
+        <svg {...common}>
+          <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z" />
+          <circle cx="12" cy="12" r="2.8" />
         </svg>
       );
   }

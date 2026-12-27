@@ -1,34 +1,39 @@
-import { BoardingPass, Button, Icon } from "@/components";
+import { Button, Card, Icon } from "@/components";
 
 export function TravellerPreviewCard({
+  count,
+  isUnknownFlight = false,
   onUnlockClick,
 }: {
+  count: number;
+  isUnknownFlight?: boolean;
   onUnlockClick: () => void;
 }) {
   return (
-    <BoardingPass
-      body={
-        <div className="pass-head">
-          <div className="pass-identity">
-            <span className="avatar avatar--locked" aria-hidden="true">
-              <Icon name="lock" size={16} />
-            </span>
-            <div className="pass-meta">
-              <h3 className="pass-name">Anonymous traveller</h3>
-              <p className="pass-route mono">Match ticket to view profile</p>
-            </div>
-          </div>
-        </div>
-      }
-      stub={
-        <>
-          <span className="pass-flight mono">LOCKED</span>
-          <Button variant="secondary" size="sm" onClick={onUnlockClick}>
-            <Icon name="lock" size={13} />
-            <span>Locked profile</span>
-          </Button>
-        </>
-      }
-    />
+    <Card paddedLarge className="preview-summary-card">
+      <div className="preview-summary-card__icon" aria-hidden="true">
+        <Icon name="lock" size={20} />
+      </div>
+      <div className="preview-summary-card__copy">
+        <h3 className="preview-summary-card__title">
+          {count > 0
+            ? `${count} eligible ${count === 1 ? "traveller is" : "travellers are"} on this flight`
+            : isUnknownFlight
+              ? "No matched travellers registered yet"
+              : "No visible travellers yet"}
+        </h3>
+        <p className="preview-summary-card__text">
+          Individual profiles stay private until you match your ticket barcode for
+          this flight. Names, ages, and professions are never shown before
+          matching.
+        </p>
+      </div>
+      <div>
+        <Button variant="primary" size="md" onClick={onUnlockClick}>
+          <Icon name="ticket" size={15} />
+          <span>Match your ticket</span>
+        </Button>
+      </div>
+    </Card>
   );
 }

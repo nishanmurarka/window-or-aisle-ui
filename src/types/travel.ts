@@ -22,11 +22,28 @@ export type VerificationOutcome =
 
 export type ItineraryStatus = "ACTIVE" | "CANCELLED" | "COMPLETED";
 
+export type TravelIntention =
+  | "AIRPORT_COFFEE"
+  | "SHARE_A_RIDE"
+  | "CASUAL_CONVERSATION"
+  | "PROFESSIONAL_NETWORKING"
+  | "EXPLORE_DESTINATION"
+  | "JUST_BROWSING";
+
+export type DiscoveryCutoffBasis = "SCHEDULED_DEPARTURE" | "DATE_ONLY";
+
+export type ViewerAccess = "PREVIEW" | "FULL" | "CLOSED";
+
 export interface FlightIdentity {
   flightNumber: string;
   originAirport: string;
   destinationAirport: string;
   departureDate: string;
+}
+
+export interface ItineraryPreferencesPatch {
+  intentions?: TravelIntention[];
+  isVisible?: boolean;
 }
 
 export interface VerifyItineraryResponse {
@@ -45,6 +62,11 @@ export interface VerifyItineraryResponse {
   verificationOutcome: VerificationOutcome;
   reasonCode?: string | null;
   mismatchedFields?: string[] | null;
+  intentions?: TravelIntention[];
+  discoveryClosesAt?: string | null;
+  discoveryCutoffBasis?: DiscoveryCutoffBasis | null;
+  discoveryOpen?: boolean;
+  visibleTravellerCount?: number;
 }
 
 export interface ItineraryResponse {
@@ -64,6 +86,11 @@ export interface ItineraryResponse {
   createdAt?: string | null;
   updatedAt?: string | null;
   alreadyRegistered?: boolean;
+  intentions?: TravelIntention[];
+  discoveryClosesAt?: string | null;
+  discoveryCutoffBasis?: DiscoveryCutoffBasis | null;
+  discoveryOpen?: boolean;
+  visibleTravellerCount?: number;
 }
 
 export interface SavedTripRecord {
@@ -80,6 +107,11 @@ export interface SavedTripRecord {
   itineraryStatus: ItineraryStatus;
   isVisible: boolean;
   verifiedAt?: string | null;
+  intentions: TravelIntention[];
+  discoveryClosesAt: string | null;
+  discoveryCutoffBasis: DiscoveryCutoffBasis | null;
+  discoveryOpen: boolean | undefined;
+  visibleTravellerCount: number | undefined;
   lastOutcome?: VerificationOutcome;
   lastReasonCode?: string | null;
   lastMismatchedFields?: string[];
@@ -94,6 +126,9 @@ export interface Traveller {
   gender?: string | null;
   pictureUrl?: string | null;
   interests?: string[] | null;
+  intentions?: TravelIntention[];
+  sharedIntentions?: TravelIntention[];
+  sharedInterests?: string[];
 }
 
 export interface LimitedTraveller {
@@ -109,6 +144,11 @@ export interface TravellerDiscoveryResponse {
   limit: number;
   hasNext: boolean;
   nextCursor: string | null;
+  discoveryOpen?: boolean;
+  discoveryClosesAt?: string | null;
+  discoveryCutoffBasis?: DiscoveryCutoffBasis | null;
+  viewerAccess?: ViewerAccess;
+  totalVisibleTravellers?: number;
 }
 
 export interface TravellerDiscoveryParams {
