@@ -42,3 +42,72 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 7
+
+  deploy-frontend:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: window-or-aisle-frontend-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download tested production build
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: dist
+
+      - name: Package production build
+        run: |
+          test -s dist/index.html
+          tar -czf "$RUNNER_TEMP/frontend-dist.tar.gz" -C dist .
+
+      - name: Authenticate to GCP
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: project-a8b27560-d926-4184-951
+          workload_identity_provider: projects/199581289001/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+          service_account: github-deployer@project-a8b27560-d926-4184-951.iam.gserviceaccount.com
+
+      - name: Set up Google Cloud CLI
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Pin verified VM SSH host key
+        run: |
+          instance_id=$(gcloud compute instances describe my-app-server \
+            --project=project-a8b27560-d926-4184-951 \
+            --zone=asia-south1-c --format='value(id)')
+          [[ "$instance_id" =~ ^[0-9]+$ ]]
+          mkdir -p -m 700 "$HOME/.ssh"
+          printf '%s %s\n' "compute.$instance_id" \
+            'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICWg8jnGhGlbxsfWAvEX0TCNC7+NKu36vLnUiKIymLxz' \
+            > "$HOME/.ssh/google_compute_known_hosts"
+          chmod 600 "$HOME/.ssh/google_compute_known_hosts"
+
+      - name: Publish frontend release through IAP
+        shell: bash
+        run: |
+          current=$(git ls-remote --exit-code https://github.com/nishanmurarka/window-or-aisle-ui.git refs/heads/main | cut -f1)
+          if [[ "$current" != "$GITHUB_SHA" ]]; then
+            echo 'A newer main commit exists; skipping stale deployment.'
+            exit 0
+          fi
+          gcloud compute ssh my-app-server \
+            --project=project-a8b27560-d926-4184-951 \
+            --zone=asia-south1-c \
+            --tunnel-through-iap \
+            --ssh-key-expire-after=20m \
+            --strict-host-key-checking=yes \
+            --ssh-flag='-o HostKeyAlgorithms=ssh-ed25519' \
+            --ssh-flag='-T' \
+            --quiet \
+            --command="sudo -n /usr/local/sbin/window-or-aisle-deploy-ui '$GITHUB_SHA'" \
+            < "$RUNNER_TEMP/frontend-dist.tar.gz"
