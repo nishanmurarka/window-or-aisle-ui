@@ -1,13 +1,11 @@
 import { useState } from "react";
 import type { Traveller } from "@/types/travel";
-import { BoardingPass, Icon } from "@/components";
+import { Icon } from "@/components";
 import {
-  formatSharedIntentionsSummary,
-  formatSharedInterestsSummary,
+  formatPrimarySharedIntention,
   getIntentionMeta,
   normalizeIntentions,
 } from "./intentions";
-import { VerificationStatusBadge } from "./VerificationStatusBadge";
 
 const AVATAR_TONES = ["crimson", "champagne", "slate"] as const;
 
@@ -43,136 +41,160 @@ export function TravellerCard({
 
   const initial = getFirstInitial(traveller.name);
   const heading =
-    typeof traveller.age === "number" ? `${initial},${traveller.age}` : initial;
-  const subtitle = [
-    traveller.gender?.trim() || null,
-    traveller.profession?.trim() || null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+    typeof traveller.age === "number"
+      ? `${initial}, ${traveller.age}`
+      : initial;
+  const profession = traveller.profession?.trim() || null;
 
-  const interests = Array.isArray(traveller.interests)
-    ? traveller.interests.filter((item) => item.trim().length > 0)
-    : [];
   const intentions = normalizeIntentions(traveller.intentions);
   const sharedIntentions = normalizeIntentions(traveller.sharedIntentions);
-  const sharedIntentionSet = new Set(sharedIntentions);
-  const sharedInterests = Array.isArray(traveller.sharedInterests)
-    ? traveller.sharedInterests.filter((item) => item.trim().length > 0)
-    : [];
-  const sharedInterestKeys = new Set(
-    sharedInterests.map((item) => item.trim().toLowerCase()),
-  );
+  const primaryShared = formatPrimarySharedIntention(sharedIntentions);
+  const firstIntentionMeta =
+    !primaryShared && intentions.length > 0
+      ? getIntentionMeta(intentions[0])
+      : null;
 
-  const sharedIntentionSummary = formatSharedIntentionsSummary(sharedIntentions);
-  const sharedIntentionLabels = sharedIntentions
-    .map((code) => getIntentionMeta(code).label)
-    .join(", ");
-  const sharedInterestSummary = formatSharedInterestsSummary(sharedInterests);
+  const allInterests = Array.isArray(traveller.interests)
+    ? traveller.interests.map((item) => item.trim()).filter(Boolean)
+    : [];
+  const sharedInterests = Array.isArray(traveller.sharedInterests)
+    ? traveller.sharedInterests.map((item) => item.trim()).filter(Boolean)
+    : [];
+  const displayedSharedInterests = sharedInterests.slice(0, 2);
+  const extraSharedInterestsCount = Math.max(
+    0,
+    sharedInterests.length - displayedSharedInterests.length,
+  );
+  const displayedSharedKeys = new Set(
+    displayedSharedInterests.map((item) => item.toLowerCase()),
+  );
+  const extraInterests = allInterests.filter(
+    (item) => !displayedSharedKeys.has(item.toLowerCase()),
+  );
+  const extraIntentions = primaryShared
+    ? intentions.filter((code) => code !== sharedIntentions[0])
+    : intentions.slice(1);
+  const hasMoreDetails =
+    extraInterests.length > 0 || extraIntentions.length > 0;
+
+  const badgeLabel =
+    traveller.verificationStatus === "VERIFIED"
+      ? "Verified"
+      : "Ticket details matched";
 
   return (
-    <BoardingPass
+    <article
       className={
-        sharedIntentions.length > 0 ? "boarding-pass--shared" : undefined
+        sharedIntentions.length > 0
+          ? "traveller-row traveller-row--shared"
+          : "traveller-row"
       }
-      body={
-        <>
-          <header className="pass-head">
-            <div className="pass-identity">
-              {showPhoto ? (
-                <img
-                  src={photoUrl!}
-                  alt="Traveller profile photo"
-                  className="avatar avatar--photo"
-                  onError={() => setFailedUrl(photoUrl)}
-                />
-              ) : (
-                <span className={`avatar avatar--${tone}`} aria-hidden="true">
-                  {initial}
+    >
+      <div className="traveller-row__left">
+        {showPhoto ? (
+          <img
+            src={photoUrl!}
+            alt={`Profile photo for ${heading}`}
+            className="traveller-row__avatar traveller-row__avatar--photo"
+            onError={() => setFailedUrl(photoUrl)}
+          />
+        ) : (
+          <span
+            className={`traveller-row__avatar avatar--${tone}`}
+            aria-hidden="true"
+          >
+            {initial}
+          </span>
+        )}
+
+        <div className="traveller-row__body">
+          <div className="traveller-row__heading-row">
+            <h3 className="traveller-row__name">{heading}</h3>
+            <span
+              className="traveller-row__verified"
+              role="img"
+              aria-label={badgeLabel}
+              title={badgeLabel}
+            >
+              <Icon name="check" size={11} />
+            </span>
+          </div>
+
+          {profession && (
+            <p className="traveller-row__profession">{profession}</p>
+          )}
+
+          {primaryShared && (
+            <p
+              className="traveller-row__intention"
+              aria-label={`Shared intentions: ${primaryShared.labels}`}
+              title={`Shared intentions: ${primaryShared.labels}`}
+            >
+              <Icon name={primaryShared.meta.icon} size={13} />
+              <span>{primaryShared.text}</span>
+              {primaryShared.extraCount > 0 && (
+                <span className="traveller-row__more">
+                  +{primaryShared.extraCount} more
                 </span>
               )}
-              <div className="pass-meta">
-                <h3 className="pass-name">{heading}</h3>
-                {subtitle && <p className="pass-route mono">{subtitle}</p>}
-              </div>
-            </div>
-          </header>
+            </p>
+          )}
 
-          {(sharedIntentionSummary || sharedInterestSummary) && (
-            <div className="shared-reasons">
-              {sharedIntentionSummary && (
+          {!primaryShared && firstIntentionMeta && (
+            <p className="traveller-row__intention traveller-row__intention--muted">
+              <Icon name={firstIntentionMeta.icon} size={13} />
+              <span>{firstIntentionMeta.label}</span>
+              {intentions.length > 1 && (
+                <span className="traveller-row__more">
+                  +{intentions.length - 1} more
+                </span>
+              )}
+            </p>
+          )}
+
+          {displayedSharedInterests.length > 0 && (
+            <div className="traveller-row__interests">
+              {displayedSharedInterests.map((interest) => (
                 <span
-                  className="pill pill--window"
-                  title={`Shared intentions: ${sharedIntentionLabels}`}
-                  aria-label={`Shared intentions: ${sharedIntentionLabels}`}
+                  key={interest}
+                  className="traveller-chip traveller-chip--shared"
                 >
-                  <Icon name="sparkle" size={11} />
-                  <span>{sharedIntentionSummary}</span>
+                  {interest}
                 </span>
-              )}
-              {sharedInterestSummary && (
-                <span
-                  className="pill pill--aisle"
-                  title={`Shared interests: ${sharedInterests.join(", ")}`}
-                  aria-label={`Shared interests: ${sharedInterests.join(", ")}`}
-                >
-                  <span>{sharedInterestSummary}</span>
+              ))}
+              {extraSharedInterestsCount > 0 && (
+                <span className="traveller-row__shared-count">
+                  +{extraSharedInterestsCount} more shared
                 </span>
               )}
             </div>
           )}
 
-          {intentions.length > 0 && (
-            <div className="traveller-section">
-              <span className="traveller-section__label">Trip intentions</span>
-              <div className="tag-list">
-                {intentions.map((code) => {
-                  const meta = getIntentionMeta(code);
-                  const isShared = sharedIntentionSet.has(code);
-                  return (
-                    <span
-                      key={code}
-                      className={
-                        isShared ? "tag tag--intention-shared" : "tag tag--intention"
-                      }
-                    >
-                      <Icon name={meta.icon} size={12} />
-                      <span>{meta.label}</span>
-                    </span>
-                  );
-                })}
+          {hasMoreDetails && (
+            <details className="traveller-row__details">
+              <summary className="traveller-row__summary">More details</summary>
+              <div className="traveller-row__details-body">
+                {extraIntentions.length > 0 && (
+                  <p className="traveller-row__detail-line">
+                    <span className="traveller-row__detail-label">Vibe:</span>{" "}
+                    {extraIntentions
+                      .map((code) => getIntentionMeta(code).label)
+                      .join(", ")}
+                  </p>
+                )}
+                {extraInterests.length > 0 && (
+                  <p className="traveller-row__detail-line">
+                    <span className="traveller-row__detail-label">
+                      Interests:
+                    </span>{" "}
+                    {extraInterests.join(", ")}
+                  </p>
+                )}
               </div>
-            </div>
+            </details>
           )}
-
-          {interests.length > 0 && (
-            <div className="traveller-section">
-              <span className="traveller-section__label">Interests</span>
-              <div className="tag-list">
-                {interests.map((interest) => {
-                  const isShared = sharedInterestKeys.has(
-                    interest.trim().toLowerCase(),
-                  );
-                  return (
-                    <span
-                      key={interest}
-                      className={isShared ? "tag tag--accent" : "tag"}
-                    >
-                      {interest}
-                    </span>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </>
-      }
-      stub={
-        <>
-          <span className="pass-flight mono">SAME FLIGHT</span>
-          <VerificationStatusBadge status={traveller.verificationStatus} />
-        </>
-      }
-    />
+        </div>
+      </div>
+    </article>
   );
 }

@@ -28,13 +28,6 @@ import { VerificationStatusBadge } from "@/features/travel/VerificationStatusBad
 import { VerifyTripDialog } from "@/features/travel/VerifyTripDialog";
 import { VisibilityToggleControl } from "@/features/travel/VisibilityToggleControl";
 
-function formatRouteEndpoint(
-  city: string | null,
-  code: string,
-): { code: string; city: string | null } {
-  return { code, city };
-}
-
 export function HomePage({
   userId,
   name,
@@ -56,15 +49,6 @@ export function HomePage({
   const heroTrip = upcoming[0] ?? null;
   const otherUpcoming = upcoming.slice(1);
 
-  const heroFlightIdentity = heroTrip
-    ? {
-        flightNumber: heroTrip.flightNumber,
-        originAirport: heroTrip.originAirport,
-        destinationAirport: heroTrip.destinationAirport,
-        departureDate: heroTrip.departureDate,
-      }
-    : null;
-
   return (
     <section className="page-section page-section--tight">
       <div className="container stack-md">
@@ -74,27 +58,20 @@ export function HomePage({
             <h1 className="travel-hero__title">
               {firstName ? `Welcome back, ${firstName}` : "Your journeys"}
             </h1>
-            <p className="section-subtitle" style={{ maxWidth: "56ch" }}>
-              See your next trip, set what you&apos;re up for, and connect with
-              eligible fellow travellers on the same flight.
-            </p>
           </div>
 
-          <div className="home-greeting__actions">
-            <Link to="/travel" className="btn btn--secondary btn--sm">
-              <Icon name="compass" size={15} />
-              <span>Add a trip</span>
-            </Link>
-          </div>
+          <Link to="/travel" className="btn btn--secondary btn--sm">
+            <Icon name="compass" size={15} />
+            <span>Add a flight</span>
+          </Link>
         </header>
 
         {tripsQuery.isLoading ? (
           <div className="stack-md" aria-live="polite" aria-busy="true">
             <Card paddedLarge>
               <div className="stack-sm">
-                <div className="skeleton" style={{ width: 160, height: 14 }} />
-                <div className="skeleton" style={{ width: "55%", height: 32 }} />
-                <div className="skeleton" style={{ width: "42%", height: 16 }} />
+                <div className="skeleton" style={{ width: 120, height: 14 }} />
+                <div className="skeleton" style={{ width: "48%", height: 28 }} />
               </div>
             </Card>
             <TravellerSkeletonGrid />
@@ -103,7 +80,7 @@ export function HomePage({
           <div className="stack-sm">
             <Problem
               error={tripsQuery.error}
-              message="Could not load your trips right now. Please retry."
+              message="Could not load your trips. Please retry."
             />
             <div>
               <Button
@@ -118,23 +95,20 @@ export function HomePage({
         ) : !heroTrip ? (
           <EmptyState
             title="Start with your next flight"
-            description="Search for your flight on Explore, match your boarding pass barcode, and see eligible fellow travellers heading the same way before departure."
+            description="Search for your flight and verify your ticket to see who's flying."
             action={
               <Link to="/travel" className="btn btn--primary btn--lg">
                 <Icon name="takeoff" size={16} />
-                <span>Find your flight</span>
+                <span>Add a flight</span>
               </Link>
             }
           />
         ) : (
           <>
             {(() => {
-              const origin = formatRouteEndpoint(
-                getAirportCity(airports, heroTrip.originAirport),
-                heroTrip.originAirport,
-              );
-              const destination = formatRouteEndpoint(
-                getAirportCity(airports, heroTrip.destinationAirport),
+              const originCity = getAirportCity(airports, heroTrip.originAirport);
+              const destCity = getAirportCity(
+                airports,
                 heroTrip.destinationAirport,
               );
               const schedule = formatDepartureSchedule(heroTrip, airports);
@@ -145,6 +119,12 @@ export function HomePage({
                 typeof heroTrip.visibleTravellerCount === "number"
                   ? heroTrip.visibleTravellerCount
                   : undefined;
+              const flightIdentity = {
+                flightNumber: heroTrip.flightNumber,
+                originAirport: heroTrip.originAirport,
+                destinationAirport: heroTrip.destinationAirport,
+                departureDate: heroTrip.departureDate,
+              };
 
               return (
                 <Card paddedLarge className="hero-journey">
@@ -157,9 +137,6 @@ export function HomePage({
                         <VerificationStatusBadge
                           status={heroTrip.verificationStatus}
                         />
-                        <span className="pill">
-                          {heroTrip.isVisible ? "Visible" : "Private"}
-                        </span>
                         {countdown && (
                           <span className="pill pill--aisle mono">
                             <Icon name="clock" size={11} />
@@ -169,20 +146,17 @@ export function HomePage({
                       </div>
 
                       <h2 className="hero-journey__route">
-                        <span>{origin.code}</span>
-                        <span
-                          className="hero-journey__arrow"
-                          aria-hidden="true"
-                        >
+                        <span>{heroTrip.originAirport}</span>
+                        <span className="hero-journey__arrow" aria-hidden="true">
                           →
                         </span>
-                        <span>{destination.code}</span>
+                        <span>{heroTrip.destinationAirport}</span>
                       </h2>
 
-                      {(origin.city || destination.city) && (
+                      {(originCity || destCity) && (
                         <p className="hero-journey__cities">
-                          {origin.city ?? origin.code} to{" "}
-                          {destination.city ?? destination.code}
+                          {originCity ?? heroTrip.originAirport} to{" "}
+                          {destCity ?? heroTrip.destinationAirport}
                         </p>
                       )}
 
@@ -197,31 +171,23 @@ export function HomePage({
                       </p>
                     </div>
 
-                    <div className="hero-journey__count-box">
-                      {travellerCount !== undefined ? (
-                        <>
-                          <span className="hero-journey__count mono">
-                            {travellerCount}
-                          </span>
-                          <span className="hero-journey__count-label">
-                            {travellerCount === 1
-                              ? "fellow traveller"
-                              : "fellow travellers"}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="hero-journey__count-label">
-                          Count unavailable
+                    {travellerCount !== undefined && (
+                      <div className="hero-journey__count-box">
+                        <span className="hero-journey__count mono">
+                          {travellerCount}
                         </span>
-                      )}
-                    </div>
+                        <span className="hero-journey__count-label">
+                          {travellerCount === 1
+                            ? "person visible"
+                            : "people visible"}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {travellerCount === 0 && (
                     <p className="hero-journey__empty-note">
-                      No other eligible travellers are visible on this flight
-                      yet. You can set your intentions now or explore other
-                      upcoming flights.
+                      Nobody here yet. Eligible visible accounts only.
                     </p>
                   )}
 
@@ -229,7 +195,7 @@ export function HomePage({
                     {matched ? (
                       <Link to={exploreLink} className="btn btn--primary btn--lg">
                         <Icon name="users" size={16} />
-                        <span>Meet fellow travellers</span>
+                        <span>See who&apos;s flying</span>
                       </Link>
                     ) : (
                       <>
@@ -239,14 +205,13 @@ export function HomePage({
                           onClick={() => setVerifyingTrip(heroTrip)}
                         >
                           <Icon name="ticket" size={16} />
-                          <span>Match your ticket</span>
+                          <span>Verify your ticket</span>
                         </Button>
                         <Link
                           to={exploreLink}
                           className="btn btn--secondary btn--lg"
                         >
-                          <Icon name="lock" size={15} />
-                          <span>View traveller count</span>
+                          <span>View flight</span>
                         </Link>
                       </>
                     )}
@@ -257,12 +222,13 @@ export function HomePage({
                   <VisibilityToggleControl
                     userId={userId}
                     itineraryId={heroTrip.itineraryId}
-                    flight={heroFlightIdentity!}
+                    flight={flightIdentity}
                     isVisible={heroTrip.isVisible}
                     isMatched={isFlightIdentityMatched(
                       heroTrip.verificationStatus,
                     )}
                     discoveryOpen={heroTrip.discoveryOpen}
+                    compact
                   />
 
                   <div className="hero-journey__divider" aria-hidden="true" />
@@ -270,10 +236,11 @@ export function HomePage({
                   <TravelIntentionsEditor
                     userId={userId}
                     itineraryId={heroTrip.itineraryId}
-                    flight={heroFlightIdentity!}
+                    flight={flightIdentity}
                     savedIntentions={heroTrip.intentions}
                     closed={heroTrip.discoveryOpen === false}
-                    heading="What are you up for?"
+                    heading="What's your travel vibe?"
+                    compact
                   />
                 </Card>
               );
@@ -282,20 +249,16 @@ export function HomePage({
             <section className="home-upcoming">
               <div className="home-upcoming__head">
                 <h2 className="trips-section__title">
-                  {otherUpcoming.length > 0
-                    ? "Other upcoming trips"
-                    : "Manage your journeys"}
+                  {otherUpcoming.length > 0 ? "Other upcoming trips" : "Trips"}
                 </h2>
-                <div className="home-upcoming__links">
-                  <Link to="/trips" className="text-link">
-                    <span>View all trips</span>
-                    <Icon name="arrow-right" size={14} />
-                  </Link>
-                </div>
+                <Link to="/trips" className="text-link">
+                  <span>View all trips</span>
+                  <Icon name="arrow-right" size={14} />
+                </Link>
               </div>
 
               {otherUpcoming.length > 0 && (
-                <div className="grid-3">
+                <div className="grid-2">
                   {otherUpcoming.map((trip) => {
                     const originCity = getAirportCity(
                       airports,
@@ -308,48 +271,31 @@ export function HomePage({
                     const schedule = formatDepartureSchedule(trip, airports);
                     const matched = canUnlockTravellers(trip);
                     return (
-                      <Card key={trip.itineraryId} interactive>
-                        <div className="compact-trip">
-                          <div className="compact-trip__head">
-                            <span className="ledger-cell__primary">
-                              {trip.originAirport} → {trip.destinationAirport}
-                            </span>
-                            <VerificationStatusBadge
-                              status={trip.verificationStatus}
-                            />
-                          </div>
-                          {(originCity || destCity) && (
-                            <span className="compact-trip__cities">
-                              {originCity ?? trip.originAirport} to{" "}
-                              {destCity ?? trip.destinationAirport}
-                            </span>
-                          )}
+                      <Card key={trip.itineraryId} className="compact-trip">
+                        <div className="compact-trip__head">
+                          <span className="ledger-cell__primary">
+                            {trip.originAirport} → {trip.destinationAirport}
+                          </span>
+                          <VerificationStatusBadge
+                            status={trip.verificationStatus}
+                          />
+                        </div>
+                        {(originCity || destCity) && (
+                          <span className="compact-trip__cities">
+                            {originCity ?? trip.originAirport} to{" "}
+                            {destCity ?? trip.destinationAirport}
+                          </span>
+                        )}
+                        <div className="compact-trip__foot">
                           <span className="ledger-cell__secondary">
                             {trip.flightNumber} · {schedule.label}
                           </span>
-                          <div className="compact-trip__foot">
-                            {typeof trip.visibleTravellerCount === "number" ? (
-                              <span className="pill mono">
-                                {trip.visibleTravellerCount}{" "}
-                                {trip.visibleTravellerCount === 1
-                                  ? "traveller"
-                                  : "travellers"}
-                              </span>
-                            ) : (
-                              <span className="pill">
-                                {trip.isVisible ? "Visible" : "Private"}
-                              </span>
-                            )}
-                            <Link
-                              to={buildExploreDeepLink(trip)}
-                              className="btn btn--secondary btn--sm"
-                            >
-                              <span>
-                                {matched ? "Meet travellers" : "View count"}
-                              </span>
-                              <Icon name="arrow-right" size={13} />
-                            </Link>
-                          </div>
+                          <Link
+                            to={buildExploreDeepLink(trip)}
+                            className="btn btn--secondary btn--sm"
+                          >
+                            <span>{matched ? "See who's flying" : "View flight"}</span>
+                          </Link>
                         </div>
                       </Card>
                     );

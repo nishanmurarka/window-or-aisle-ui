@@ -43,26 +43,26 @@ function makeTrip(overrides: Partial<SavedTripRecord>): SavedTripRecord {
 }
 
 describe("intentions and journey helpers", () => {
-  it("maps every TravelIntention enum code to the exact UI label", () => {
+  it("maps every TravelIntention enum code to concise UI labels", () => {
     expect(TRAVEL_INTENTIONS.map((i) => i.code)).toEqual([
       "AIRPORT_COFFEE",
-      "SHARE_A_RIDE",
       "CASUAL_CONVERSATION",
+      "SHARE_A_RIDE",
       "PROFESSIONAL_NETWORKING",
       "EXPLORE_DESTINATION",
       "JUST_BROWSING",
     ]);
     expect(getIntentionLabel("AIRPORT_COFFEE")).toBe("Airport coffee");
-    expect(getIntentionLabel("SHARE_A_RIDE")).toBe("Share an airport cab");
-    expect(getIntentionLabel("CASUAL_CONVERSATION")).toBe("Good conversations");
+    expect(getIntentionLabel("SHARE_A_RIDE")).toBe("Share a cab");
+    expect(getIntentionLabel("CASUAL_CONVERSATION")).toBe("Conversations");
     expect(getIntentionLabel("PROFESSIONAL_NETWORKING")).toBe("Networking");
     expect(getIntentionLabel("EXPLORE_DESTINATION")).toBe("Explore together");
-    expect(getIntentionLabel("JUST_BROWSING")).toBe("Just looking around");
+    expect(getIntentionLabel("JUST_BROWSING")).toBe("Just browsing");
     expect(
       normalizeIntentions(["JUST_BROWSING", "AIRPORT_COFFEE", "AIRPORT_COFFEE"]),
     ).toEqual(["AIRPORT_COFFEE", "JUST_BROWSING"]);
     expect(formatSharedIntentionsSummary(["AIRPORT_COFFEE"])).toBe(
-      "Also looking for airport coffee",
+      "Also up for coffee",
     );
     expect(
       formatSharedIntentionsSummary(["AIRPORT_COFFEE", "SHARE_A_RIDE"]),

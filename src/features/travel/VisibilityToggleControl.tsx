@@ -33,6 +33,7 @@ export function VisibilityToggleControl({
   const canHide = isVisible;
   const buttonDisabled =
     preferencesMutation.isPending || (!canHide && !canEnable);
+  const currentlyShownToOthers = isVisible && isMatched && !isClosed;
 
   function handleToggle() {
     if (buttonDisabled) return;
@@ -67,12 +68,19 @@ export function VisibilityToggleControl({
       <div className="visibility-control__row">
         <div className="visibility-control__copy">
           <span className="visibility-control__state">
-            {isVisible ? "Visible to fellow travellers" : "Private on this flight"}
+            {currentlyShownToOthers
+              ? "Visible on this flight"
+              : isVisible && isClosed
+                ? "Not shown (discovery closed)"
+                : "Private on this flight"}
           </span>
           <span className="visibility-control__hint">
-            Only eligible fellow travellers on this flight can see your profile.
+            Visibility is separate from verification. Active, visible, eligible
+            accounts are shown only to eligible matched viewers on the same
+            flight until the discovery cutoff. Hidden matched viewers may still
+            browse.
             {!isMatched && !isVisible
-              ? " Match your ticket first to enable visibility."
+              ? " Verify your ticket first to enable visibility."
               : isClosed && !isVisible
                 ? " Discovery has closed for this trip."
                 : ""}
@@ -96,6 +104,38 @@ export function VisibilityToggleControl({
           </Button>
         )}
       </div>
+
+      <details className="visibility-disclosure">
+        <summary className="visibility-disclosure__summary">
+          What others see
+        </summary>
+        <p className="visibility-disclosure__text">
+          {currentlyShownToOthers ? (
+            <>
+              Eligible matched viewers on this flight can receive these fields
+              from the API: <strong>name</strong>, <strong>age</strong>,{" "}
+              <strong>gender</strong>, <strong>profile photo URL</strong>,{" "}
+              <strong>profession</strong>, <strong>interests</strong>,{" "}
+              <strong>travel intentions</strong>, and{" "}
+              <strong>verification status</strong>. Compact cards currently
+              display your first initial, age, photo or initials, profession,
+              verification mark, travel intentions, and up to 2 shared
+              interests (with extra interests and intentions under More
+              details). Email, PNR, ticket image, exact seat, and contact
+              details are never included.
+            </>
+          ) : (
+            <>
+              Your profile is <strong>not shown to others</strong> for this
+              trip right now. If enabled on an open, verified flight, the
+              discovery API returns name, age, gender, profile photo URL,
+              profession, interests, travel intentions, and verification status
+              to eligible matched viewers on the same flight. Email, PNR,
+              ticket image, exact seat, and contact details are never included.
+            </>
+          )}
+        </p>
+      </details>
 
       {errorMessage && (
         <div className="alert alert--error" role="alert">

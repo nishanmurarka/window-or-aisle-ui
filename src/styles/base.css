@@ -144,7 +144,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 1.5px solid var(--champagne-400);
+  outline: 2px solid var(--champagne-400);
   outline-offset: 3px;
 }
 

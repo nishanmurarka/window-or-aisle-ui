@@ -9,6 +9,7 @@ test("Iteration 2 Phase 1 journey: Home, Explore, anonymous PREVIEW, verify + in
   let expired = false;
   let failRefresh = false;
   let airportsFetchCount = 0;
+  let flightSearchCount = 0;
   let verifyAttempt = 0;
   let staleCursorOnce = true;
   let forceClosed = false;
@@ -97,6 +98,7 @@ test("Iteration 2 Phase 1 journey: Home, Explore, anonymous PREVIEW, verify + in
       return reply(200, {});
     }
     if (path === "/api/v1/flights/search") {
+      flightSearchCount += 1;
       return reply(200, {
         source: "FLIGHT_ROUTE_OPTIONS",
         data: {
@@ -313,7 +315,7 @@ test("Iteration 2 Phase 1 journey: Home, Explore, anonymous PREVIEW, verify + in
   await expect(page.getByRole("navigation", { name: "App navigation" }).getByRole("link", { name: "Chats" })).toHaveCount(0);
 
   // 2. Navigate to Explore -> anonymous PREVIEW count only (no personal info).
-  await page.getByRole("link", { name: "Find your flight" }).click();
+  await page.getByRole("link", { name: "Add a flight" }).first().click();
   await expect(page).toHaveURL(/\/travel$/);
   await page.getByRole("combobox", { name: "Origin airport" }).fill("de");
   await page.getByRole("option", { name: /DEL/ }).click();
@@ -322,20 +324,29 @@ test("Iteration 2 Phase 1 journey: Home, Explore, anonymous PREVIEW, verify + in
   expect(airportsFetchCount).toBe(1);
   await page.getByLabel("Departure date").fill("2099-12-25");
   await page.getByRole("button", { name: "Search flights" }).click();
-  await page.getByRole("button", { name: "Find Fellow Travelers" }).click();
+  await page.getByRole("button", { name: "See who's flying" }).click();
 
-  await expect(page.getByText("2 eligible travellers are on this flight")).toBeVisible();
-  await expect(page.getByText("N,24")).toHaveCount(0);
+  // Collapsed selected-flight summary with Change flight (no refetch).
+  await expect(page.getByRole("button", { name: "Change flight" })).toBeVisible();
+  await page.getByRole("button", { name: "Change flight" }).click();
+  await expect(page.getByRole("radiogroup", { name: "Select your flight" })).toBeVisible();
+  expect(flightSearchCount).toBe(1);
+  await page.getByRole("button", { name: "See who's flying" }).click();
+
+  await expect(page.getByText("2 people are visible on this flight.")).toBeVisible();
+  await expect(page.getByText("N, 24")).toHaveCount(0);
+  await page.setViewportSize({ width: 320, height: 464 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
   // 3. First verify fails -> saved privately; retry succeeds + optional intentions saved via PATCH.
-  await page.getByRole("button", { name: "Match your ticket" }).first().click();
+  await page.getByRole("button", { name: "Verify your ticket" }).first().click();
+  await expect(page.getByRole("heading", { name: "Verify your flight" })).toBeVisible();
   await page.locator('input[type="file"]').setInputFiles({
     name: "ticket.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4"),
   });
-  await page.getByRole("dialog").getByRole("button", { name: "Verify ticket" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Verify your ticket" }).click();
   await expect(page.getByText("Trip saved. We couldn't match your ticket.")).toBeVisible();
 
   await page.locator('input[type="file"]').setInputFiles({
@@ -343,35 +354,43 @@ test("Iteration 2 Phase 1 journey: Home, Explore, anonymous PREVIEW, verify + in
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4"),
   });
-  await page.getByRole("dialog").getByRole("button", { name: "Verify ticket" }).click();
-  await expect(page.getByText("Ticket matched. Trip saved.")).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Verify your ticket" }).click();
+  await expect(page.getByText("Ticket details matched")).toBeVisible();
+  await expect(page.getByText("What's your travel vibe?")).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Airport coffee" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Save intentions" }).click();
-  await expect(page.getByRole("dialog").getByText("Saved", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Back to travellers" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "See who's flying" }).click();
 
   // 4. FULL ranked discovery in server order, stale-cursor restart once, then Load more succeeds.
+  await expect(page.getByRole("heading", { name: "Who's on your flight?" })).toBeVisible();
   await expect(page.getByText("Best matches first")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "N,24" })).toBeVisible();
-  await expect(page.getByText("Also looking for airport coffee")).toBeVisible();
-  await expect(page.getByText("Ticket details matched").first()).toBeVisible();
+  await expect(page.getByText("Connections aren't available yet.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "N, 24" })).toBeVisible();
+  await expect(page.getByText("Also up for coffee")).toBeVisible();
+  await expect(page.getByRole("img", { name: "Ticket details matched" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Connect/i })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Load more" }).click();
-  await expect(page.getByText(/The list was refreshed/i)).toBeVisible();
+  await expect(page.getByText(/List refreshed/i)).toBeVisible();
   await page.getByRole("button", { name: "Load more" }).click();
-  await expect(page.getByRole("heading", { name: "R,31" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "R, 31" })).toBeVisible();
+
+  // Check short mobile viewport (320x464) overflow
+  await page.setViewportSize({ width: 360, height: 780 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 
   // 5. Home hero card shows matched trip, Delhi to Kolkata, and separate Make my trip visible control.
   await page.getByRole("navigation", { name: "App navigation" }).getByRole("link", { name: "Home" }).click();
   await expect(page.getByText("Delhi to Kolkata")).toBeVisible();
+  await page.getByText("What others see").click();
+  await expect(page.getByText(/not shown to others/i)).toBeVisible();
   await page.getByRole("button", { name: "Make my trip visible" }).click();
-  await expect(page.getByText("Visible to fellow travellers")).toBeVisible();
+  await expect(page.getByText("Visible on this flight")).toBeVisible();
 
   // 6. Access downgrade / closed flight shows CLOSED state without cards.
   forceClosed = true;
-  await page.getByRole("link", { name: "Meet fellow travellers" }).click();
-  await expect(page.getByRole("heading", { name: "Discovery has closed for this flight" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "N,24" })).toHaveCount(0);
+  await page.getByRole("link", { name: "See who's flying" }).click();
+  await expect(page.getByRole("heading", { name: "Discovery has closed for this flight." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "N, 24" })).toHaveCount(0);
 
   // 7. Past/closed trip in My Trips remains visible as history and allows hiding.
   savedItineraries = savedItineraries.map((item) => ({
@@ -382,6 +401,7 @@ test("Iteration 2 Phase 1 journey: Home, Explore, anonymous PREVIEW, verify + in
   }));
   await page.goto("/trips");
   await expect(page.getByRole("heading", { name: "Past, closed & cancelled" })).toBeVisible();
+  await expect(page.getByText("Not shown (discovery closed)")).toBeVisible();
   await expect(page.getByText(/Discovery closed \/ timing unavailable/i).first()).toBeVisible();
   await page.getByRole("button", { name: "Hide my trip" }).click();
   await expect(page.getByText("Private on this flight")).toBeVisible();

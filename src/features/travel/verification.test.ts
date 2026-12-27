@@ -116,7 +116,7 @@ describe("verification helpers", () => {
       "Discovery has closed for this trip.",
     );
     expect(mapPreferencesErrorMessage(new ApiError(409, "not verified", "ITINERARY_NOT_VERIFIED"))).toMatch(
-      /match your ticket/i,
+      /verify your ticket/i,
     );
     expect(mapPreferencesErrorMessage(new ApiError(404, "missing", "ITINERARY_NOT_FOUND"))).toMatch(
       /could not be found/i,

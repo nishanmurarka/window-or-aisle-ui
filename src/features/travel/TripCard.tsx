@@ -1,7 +1,8 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { Airport, SavedTripRecord } from "@/types/travel";
 import { BoardingPass, Button, Icon } from "@/components";
-import { getIntentionMeta, normalizeIntentions } from "./intentions";
+import { normalizeIntentions } from "./intentions";
 import {
   buildExploreDeepLink,
   formatDepartureSchedule,
@@ -30,6 +31,8 @@ export function TripCard({
   airports,
   onVerifyClick,
 }: TripCardProps) {
+  const [editingVibe, setEditingVibe] = useState(false);
+
   const canUnlock = canUnlockTravellers(trip);
   const isClosed = isTripDiscoveryClosed(trip);
   const isCancelled = trip.itineraryStatus === "CANCELLED";
@@ -77,103 +80,95 @@ export function TripCard({
 
           <div className="ledger-cell__secondary">
             {trip.flightNumber} · {schedule.label}
+            {!isClosed && typeof trip.visibleTravellerCount === "number"
+              ? ` · ${trip.visibleTravellerCount} ${trip.visibleTravellerCount === 1 ? "person" : "people"} visible`
+              : ""}
+            {!isClosed && intentions.length > 0
+              ? ` · ${intentions.length} ${intentions.length === 1 ? "vibe" : "vibes"} selected`
+              : ""}
           </div>
 
-          <div className="tag-list">
-            <span className="tag">{trip.itineraryStatus}</span>
-            <span className="tag">
-              {trip.isVisible ? "Visible to matches" : "Private"}
-            </span>
-            {!isClosed && typeof trip.visibleTravellerCount === "number" && (
-              <span className="tag mono">
-                {trip.visibleTravellerCount}{" "}
-                {trip.visibleTravellerCount === 1 ? "traveller" : "travellers"}
-              </span>
-            )}
-            {isClosed && !isCancelled && !isCompleted && (
-              <span className="tag">
-                {trip.departureAt
-                  ? "Discovery closed"
-                  : "Discovery closed / timing unavailable"}
-              </span>
-            )}
-          </div>
+          {mismatchNote && <p className="trip-mismatch-note">{mismatchNote}</p>}
 
-          {isClosed && intentions.length > 0 && (
-            <div className="tag-list">
-              {intentions.map((code) => {
-                const meta = getIntentionMeta(code);
-                return (
-                  <span key={code} className="tag tag--intention">
-                    <Icon name={meta.icon} size={12} />
-                    <span>{meta.label}</span>
-                  </span>
-                );
-              })}
+          {!isClosed && editingVibe && (
+            <div className="trip-row__editor">
+              <TravelIntentionsEditor
+                userId={userId}
+                itineraryId={trip.itineraryId}
+                flight={flightIdentity}
+                savedIntentions={intentions}
+                heading="What's your travel vibe?"
+                compact
+                onSaved={() => setEditingVibe(false)}
+              />
             </div>
           )}
 
-          {!isClosed && (
-            <TravelIntentionsEditor
-              userId={userId}
-              itineraryId={trip.itineraryId}
-              flight={flightIdentity}
-              savedIntentions={intentions}
-              heading="Trip intentions"
-              compact
-            />
+          {(isMatched || trip.isVisible) && (
+            <div className="trip-row__footer">
+              <VisibilityToggleControl
+                userId={userId}
+                itineraryId={trip.itineraryId}
+                flight={flightIdentity}
+                isVisible={trip.isVisible}
+                isMatched={isMatched}
+                discoveryOpen={trip.discoveryOpen}
+                compact
+              />
+            </div>
           )}
-
-          <VisibilityToggleControl
-            userId={userId}
-            itineraryId={trip.itineraryId}
-            flight={flightIdentity}
-            isVisible={trip.isVisible}
-            isMatched={isMatched}
-            discoveryOpen={trip.discoveryOpen}
-            compact
-          />
-
-          {mismatchNote && <p className="trip-mismatch-note">{mismatchNote}</p>}
         </div>
       }
       stub={
         isClosed ? (
-          <span className="pass-flight mono">
+          <span className="pill">
             {isCancelled
-              ? "CANCELLED"
+              ? "Cancelled"
               : isCompleted
-                ? "COMPLETED"
-                : "DISCOVERY CLOSED"}
+                ? "Completed"
+                : "Closed"}
           </span>
         ) : canUnlock ? (
-          <>
-            <span className="pass-flight mono">MATCHED</span>
+          <div className="trip-card__actions">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-expanded={editingVibe}
+              onClick={() => setEditingVibe((prev) => !prev)}
+            >
+              {editingVibe ? "Done" : "Edit vibe"}
+            </Button>
             <Link to={exploreLink} className="btn btn--secondary btn--sm">
-              <span>Meet fellow travellers</span>
+              <span>See who&apos;s flying</span>
               <Icon name="arrow-right" size={13} />
             </Link>
-          </>
+          </div>
         ) : (
-          <>
-            <span className="pass-flight mono">PRIVATE</span>
-            <div className="trip-card__actions">
-              {onVerifyClick && (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => onVerifyClick(trip)}
-                >
-                  <Icon name="ticket" size={14} />
-                  <span>Match ticket</span>
-                </Button>
-              )}
-              <Link to={exploreLink} className="btn btn--secondary btn--sm">
-                <Icon name="lock" size={13} />
-                <span>View count</span>
-              </Link>
-            </div>
-          </>
+          <div className="trip-card__actions">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-expanded={editingVibe}
+              onClick={() => setEditingVibe((prev) => !prev)}
+            >
+              {editingVibe ? "Done" : "Edit vibe"}
+            </Button>
+            {onVerifyClick && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => onVerifyClick(trip)}
+              >
+                <Icon name="ticket" size={14} />
+                <span>Verify your ticket</span>
+              </Button>
+            )}
+            <Link to={exploreLink} className="btn btn--secondary btn--sm">
+              <span>View flight</span>
+            </Link>
+          </div>
         )
       }
     />

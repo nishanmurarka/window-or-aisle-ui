@@ -6,7 +6,7 @@ import { VerificationStatusBadge } from "./VerificationStatusBadge";
 interface TripVerificationBannerProps {
   trip: SavedTripRecord | null;
   viewerAccess: ViewerAccess;
-  travellerCount: number;
+  travellerCount: number | undefined;
   onVerifyClick: () => void;
 }
 
@@ -16,6 +16,8 @@ export function TripVerificationBanner({
   travellerCount,
   onVerifyClick,
 }: TripVerificationBannerProps) {
+  const hasKnownCount = typeof travellerCount === "number";
+
   if (viewerAccess === "FULL") {
     return (
       <div className="verify-banner verify-banner--matched" role="status">
@@ -24,23 +26,24 @@ export function TripVerificationBanner({
             <VerificationStatusBadge
               status={trip?.verificationStatus ?? "DOCUMENT_MATCHED"}
             />
-            <span className="verify-banner__count mono">
-              {travellerCount}{" "}
-              {travellerCount === 1 ? "traveller" : "travellers"}
-            </span>
+            {hasKnownCount && (
+              <span className="verify-banner__count mono">
+                {travellerCount}{" "}
+                {travellerCount === 1 ? "person" : "people"} on your flight
+              </span>
+            )}
           </div>
           <p className="verify-banner__text">
-            Ticket barcode details matched this flight (not airline-confirmed
-            identity).
+            Ticket details matched this flight (not airline-confirmed identity).
             {trip
               ? trip.isVisible
-                ? " Your profile is visible to eligible fellow travellers on this flight."
+                ? " Your profile is visible to eligible verified accounts on this flight."
                 : " Your profile stays private—only you can browse right now."
               : ""}
           </p>
         </div>
         <Link to="/trips" className="btn btn--secondary btn--sm">
-          <span>View in My Trips</span>
+          <span>Manage trip</span>
           <Icon name="arrow-right" size={14} />
         </Link>
       </div>
@@ -63,7 +66,7 @@ export function TripVerificationBanner({
           </p>
         </div>
         <Link to="/trips" className="btn btn--secondary btn--sm">
-          <span>Back to My Trips</span>
+          <span>Back to my trips</span>
           <Icon name="arrow-right" size={14} />
         </Link>
       </div>
@@ -80,21 +83,25 @@ export function TripVerificationBanner({
             <Icon name="lock" size={11} />
             <span>{isRetry ? "Needs verification" : "Verification required"}</span>
           </span>
-          <span className="verify-banner__count mono">
-            {travellerCount}{" "}
-            {travellerCount === 1 ? "traveller" : "travellers"} on this flight
-          </span>
+          {hasKnownCount && travellerCount > 0 && (
+            <span className="verify-banner__count mono">
+              {travellerCount}{" "}
+              {travellerCount === 1 ? "person" : "people"} visible
+            </span>
+          )}
         </div>
         <p className="verify-banner__text">
           {isRetry
-            ? "Your trip is saved privately. Match a readable ticket barcode to unlock profiles."
-            : "Travelling on this flight? Match your ticket to unlock eligible fellow-traveller profiles."}
+            ? "Your trip is saved privately. Upload a readable boarding pass to unlock profiles."
+            : hasKnownCount && travellerCount === 0
+              ? "Nobody eligible is visible yet. Verify your ticket to add this flight and unlock profiles when others join."
+              : "Verify your ticket to see who's flying. Eligible visible accounts only."}
         </p>
       </div>
 
       <Button variant="primary" size="sm" onClick={onVerifyClick}>
         <Icon name="ticket" size={15} />
-        <span>{isRetry ? "Retry verification" : "Match your ticket"}</span>
+        <span>{isRetry ? "Retry verification" : "Verify your ticket"}</span>
       </Button>
     </div>
   );

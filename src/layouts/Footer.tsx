@@ -8,7 +8,7 @@ export function Footer({ showSectionLinks = true }: { showSectionLinks?: boolean
           <div className="site-footer__brand">
             <BrandWordmark />
             <p className="site-footer__tagline">
-              Built for calmer, friendlier transit between cities.
+              Same-flight discovery with opt-in visibility.
             </p>
           </div>
 
@@ -16,9 +16,6 @@ export function Footer({ showSectionLinks = true }: { showSectionLinks?: boolean
             <nav className="site-footer__links" aria-label="Footer">
               <a href="#departures" className="site-footer__link">
                 Departures
-              </a>
-              <a href="#seating" className="site-footer__link">
-                Seating
               </a>
               <a href="#process" className="site-footer__link">
                 Process

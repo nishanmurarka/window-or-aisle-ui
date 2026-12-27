@@ -15,11 +15,11 @@
   --border-default: rgba(255, 255, 255, 0.13);
   --border-strong: rgba(255, 255, 255, 0.24);
 
-  /* ── Ink Scale (Warm Alabaster) ── */
+  /* ── Ink Scale (Warm Alabaster, WCAG >=4.5:1 on surfaces) ── */
   --ink-primary: #f4f1ec;
   --ink-secondary: #b1adb5;
-  --ink-muted: #84808a;
-  --ink-subtle: #66626c;
+  --ink-muted: #95919b;
+  --ink-subtle: #86828c;
   --ink-inverse: #0d0d10;
 
   /* ── Restrained Luxury Accents ── */

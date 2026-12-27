@@ -9,20 +9,26 @@ import type * as TravelApi from "./api";
 import { TravelPage } from "./TravelPage";
 
 const discoverMock = vi.fn();
+const searchFlightsMock = vi.fn();
 
 vi.mock("./api", async () => {
   const actual = await vi.importActual<typeof TravelApi>("./api");
   return {
     ...actual,
-    fetchAirports: vi.fn().mockResolvedValue([]),
+    fetchAirports: vi.fn().mockResolvedValue([
+      { id: 1, iataCode: "BLR", name: "Kempegowda", city: "Bengaluru", countryCode: "IN" },
+      { id: 2, iataCode: "CCU", name: "NSCBI", city: "Kolkata", countryCode: "IN" },
+    ]),
     fetchItineraries: vi.fn().mockResolvedValue([]),
     discoverTravellers: (...args: unknown[]) => discoverMock(...args),
+    searchFlights: (...args: unknown[]) => searchFlightsMock(...args),
   };
 });
 
 afterEach(() => {
   cleanup();
   discoverMock.mockReset();
+  searchFlightsMock.mockReset();
 });
 
 function renderDeepLink(search: string) {
@@ -97,10 +103,13 @@ describe("TravelPage ranked discovery and stale-cursor recovery", () => {
 
     renderDeepLink(deepLink);
 
-    expect(await screen.findByText("Best matches first")).toBeTruthy();
-    expect(screen.getAllByText("3 travellers").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("Also looking for airport coffee")).toBeTruthy();
-    expect(screen.getByText("1 shared interest")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Who's on your flight?" })).toBeTruthy();
+    expect(screen.getByText("Best matches first")).toBeTruthy();
+    expect(screen.getByText(/Connections aren't available yet\./)).toBeTruthy();
+    expect(screen.getByText("3 people on your flight")).toBeTruthy();
+    expect(screen.getByText("Also up for coffee")).toBeTruthy();
+    expect(screen.getByText("Music")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Connect/i })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
     await waitFor(() => {
@@ -116,7 +125,7 @@ describe("TravelPage ranked discovery and stale-cursor recovery", () => {
     const headings = screen
       .getAllByRole("heading", { level: 3 })
       .map((el) => el.textContent);
-    expect(headings).toEqual(["Z,29", "A,25", "M,31"]);
+    expect(headings).toEqual(["Z, 29", "A, 25", "M, 31"]);
   });
 
   it("treats missing viewerAccess conservatively and renders CLOSED cleanly", async () => {
@@ -137,10 +146,43 @@ describe("TravelPage ranked discovery and stale-cursor recovery", () => {
     });
 
     const view = renderDeepLink(deepLink);
-    expect(await screen.findByText("2 eligible travellers are on this flight")).toBeTruthy();
-    expect(screen.queryByText("H,30")).toBeNull();
+    expect(await screen.findByText("2 people are visible on this flight.")).toBeTruthy();
+    expect(screen.queryByText("H, 30")).toBeNull();
     expect(screen.queryByText("Best matches first")).toBeNull();
     view.unmount();
+
+    // Absent/unknown PREVIEW count never invents zero or a numeric count.
+    discoverMock.mockResolvedValueOnce({
+      viewerAccess: "PREVIEW",
+      discoveryOpen: true,
+      limit: 50,
+      hasNext: false,
+      nextCursor: null,
+      travellers: [],
+    });
+    const unknownView = renderDeepLink(deepLink);
+    expect(
+      await screen.findByRole("heading", {
+        name: "Verify your ticket to see who's flying.",
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByText(/0 people/i)).toBeNull();
+    expect(screen.queryByText(/Nobody here yet/i)).toBeNull();
+    unknownView.unmount();
+
+    // Confirmed 0 on PREVIEW shows Nobody here yet.
+    discoverMock.mockResolvedValueOnce({
+      viewerAccess: "PREVIEW",
+      discoveryOpen: true,
+      totalVisibleTravellers: 0,
+      limit: 50,
+      hasNext: false,
+      nextCursor: null,
+      travellers: [],
+    });
+    const zeroView = renderDeepLink(deepLink);
+    expect(await screen.findByText("Nobody here yet.")).toBeTruthy();
+    zeroView.unmount();
 
     discoverMock.mockResolvedValueOnce({
       viewerAccess: "CLOSED",
@@ -155,8 +197,107 @@ describe("TravelPage ranked discovery and stale-cursor recovery", () => {
     });
     renderDeepLink(deepLink);
     expect(
-      await screen.findByText("Discovery has closed for this flight"),
+      await screen.findByText("Discovery has closed for this flight."),
     ).toBeTruthy();
+  });
+
+  it("collapses flight results into a summary card and Change flight restores results without refetching, plus handles empty flight search", async () => {
+    searchFlightsMock.mockResolvedValueOnce({
+      header: {
+        originAirport: "BLR",
+        destinationAirport: "CCU",
+        date: "2099-12-25",
+      },
+      flights: [
+        {
+          id: "f1",
+          originAirport: "BLR",
+          destinationAirport: "CCU",
+          airlineCode: "6E",
+          displayAirlineCode: "6E",
+          airlineName: "IndiGo",
+          flightNumber: "930",
+          departureDate: "2099-12-25",
+          departureAt: "2099-12-25T05:00:00Z",
+          departureTimeLabel: "10:30",
+          arrivesNextDay: false,
+          isCodeshare: false,
+          codeshareLabels: [],
+        },
+        {
+          id: "f2",
+          originAirport: "BLR",
+          destinationAirport: "CCU",
+          airlineCode: "AI",
+          displayAirlineCode: "AI",
+          airlineName: "Air India",
+          flightNumber: "202",
+          departureDate: "2099-12-25",
+          departureAt: "2099-12-25T08:00:00Z",
+          departureTimeLabel: "13:30",
+          arrivesNextDay: false,
+          isCodeshare: true,
+          codeshareLabels: [],
+        },
+      ],
+    });
+    discoverMock.mockResolvedValueOnce({
+      viewerAccess: "PREVIEW",
+      discoveryOpen: true,
+      totalVisibleTravellers: 1,
+      limit: 50,
+      hasNext: false,
+      nextCursor: null,
+      travellers: [],
+    });
+
+    const view = renderDeepLink("");
+    fireEvent.click(screen.getByRole("tab", { name: "By flight number" }));
+    fireEvent.change(screen.getByLabelText("Flight number"), {
+      target: { value: "6E 930" },
+    });
+    fireEvent.change(screen.getByLabelText("Departure date"), {
+      target: { value: "2099-12-25" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Search flights" }));
+
+    expect(await screen.findByText("Operating flights (1)")).toBeTruthy();
+    expect(screen.getByText("All flight numbers (2)")).toBeTruthy();
+    expect(screen.getByText(/same aircraft may be listed/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("radio", { name: /6E 930/i }));
+    fireEvent.click(screen.getByRole("button", { name: "See who's flying" }));
+
+    expect(await screen.findByRole("button", { name: "Change flight" })).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Select your flight" })).toBeNull();
+    expect(await screen.findByText("1 person is visible on this flight.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Change flight" }));
+    expect(screen.getByRole("radiogroup", { name: "Select your flight" })).toBeTruthy();
+    expect(searchFlightsMock).toHaveBeenCalledTimes(1);
+    view.unmount();
+
+    // Empty flight search renders contextual heading and Edit search action.
+    searchFlightsMock.mockResolvedValueOnce({
+      flights: [],
+    });
+    renderDeepLink("");
+    fireEvent.click(screen.getByRole("tab", { name: "By flight number" }));
+    fireEvent.change(screen.getByLabelText("Flight number"), {
+      target: { value: "6E 999" },
+    });
+    fireEvent.change(screen.getByLabelText("Departure date"), {
+      target: { value: "2099-12-26" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Search flights" }));
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "No flights found for 6E 999 on 2099-12-26",
+      }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Edit search" }));
+    expect(document.activeElement).toBe(screen.getByLabelText("Flight number"));
   });
 
   it("restarts once on 409 DISCOVERY_CURSOR_STALE and stops with retry if it repeats", async () => {
@@ -201,12 +342,12 @@ describe("TravelPage ranked discovery and stale-cursor recovery", () => {
       .mockRejectedValueOnce(new ApiError(409, "stale", "DISCOVERY_CURSOR_STALE"));
 
     renderDeepLink(deepLink);
-    expect(await screen.findByRole("heading", { name: "F,28" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "F, 28" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
-    expect(await screen.findByRole("heading", { name: "S,27" })).toBeTruthy();
-    expect(screen.getByText(/The list was refreshed/i)).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "F,28" })).toBeNull();
+    expect(await screen.findByRole("heading", { name: "S, 27" })).toBeTruthy();
+    expect(screen.getByText(/List refreshed/i)).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "F, 28" })).toBeNull();
     expect(discoverMock).toHaveBeenCalledTimes(3);
 
     // Second stale error in same recovery cycle surfaces retry instead of looping infinitely.

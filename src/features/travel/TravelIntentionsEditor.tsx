@@ -151,7 +151,7 @@ export function TravelIntentionsEditor({
             loading={preferencesMutation.isPending}
             onClick={handleSave}
           >
-            {preferencesMutation.isPending ? "Saving…" : "Save intentions"}
+            {preferencesMutation.isPending ? "Saving…" : "Save vibe"}
           </Button>
           {draft.length > 0 && (
             <Button
@@ -161,7 +161,7 @@ export function TravelIntentionsEditor({
               disabled={isLocked}
               onClick={handleClearSelection}
             >
-              Clear
+              Clear selection
             </Button>
           )}
           {savedNotice && !isDirty && (

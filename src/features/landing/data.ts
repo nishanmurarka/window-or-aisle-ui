@@ -1,5 +1,3 @@
-export type SeatMood = "window" | "aisle";
-
 export interface DepartureEntry {
   id: string;
   initials: string;
@@ -8,8 +6,6 @@ export interface DepartureEntry {
   route: string;
   departure: string;
   flight: string;
-  seat: string;
-  seatMood: SeatMood;
   note: string;
 }
 
@@ -31,8 +27,6 @@ export const DEPARTURE_ENTRIES: DepartureEntry[] = [
     route: "BLR → DEL",
     departure: "18 Jan · 14:35",
     flight: "6E 214",
-    seat: "14A",
-    seatMood: "window",
     note: "Product meetup in Delhi. Open to filter coffee at T2 or splitting a South Delhi cab.",
   },
   {
@@ -43,8 +37,6 @@ export const DEPARTURE_ENTRIES: DepartureEntry[] = [
     route: "BOM → BLR",
     departure: "19 Jan · 08:15",
     flight: "AI 504",
-    seat: "11C",
-    seatMood: "aisle",
     note: "Monday commuter. Always happy to trade book picks or share an Indiranagar shuttle.",
   },
   {
@@ -55,8 +47,6 @@ export const DEPARTURE_ENTRIES: DepartureEntry[] = [
     route: "DEL → GOI",
     departure: "20 Jan · 11:50",
     flight: "UK 845",
-    seat: "07F",
-    seatMood: "window",
     note: "Workation week in North Goa. Looking for fellow remote folks near Assagao.",
   },
 ];
@@ -64,17 +54,17 @@ export const DEPARTURE_ENTRIES: DepartureEntry[] = [
 export const PROCESS_STEPS = [
   {
     num: "01",
-    title: "Add your route",
-    text: "Enter your origin, destination, airline, and departure time. No booking reference or PNR is ever requested.",
+    title: "Add your flight",
+    text: "Search by route or flight number and departure date to pick your exact flight.",
   },
   {
     num: "02",
-    title: "Match on overlapping flights",
-    text: "See verified fellow travellers heading along the same corridor and date before you leave for the terminal.",
+    title: "Verify your ticket",
+    text: "Upload a PDF, JPG, or PNG boarding pass to match your flight number, route, and date. Passenger name and PNR are ignored during scanning.",
   },
   {
     num: "03",
-    title: "Connect on your terms",
-    text: "Reach out for pre-boarding coffee, lounge company, or a shared airport transfer with quiet mutual opt-in.",
+    title: "See who's on your flight.",
+    text: "Browse eligible visible people on the same flight, pick an optional travel vibe, and decide whether your profile is visible.",
   },
 ] as const;

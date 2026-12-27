@@ -127,17 +127,29 @@ describe("TripsPage", () => {
       screen.getByRole("heading", { name: "Past, closed & cancelled" }),
     ).toBeTruthy();
 
-    // Only upcoming open trips expose /travel deep links (never closed history trips).
-    const meetLinks = screen.getAllByRole("link", {
-      name: /Meet fellow travellers/i,
-    });
-    expect(meetLinks).toHaveLength(1);
-    expect(meetLinks[0].getAttribute("href")).toContain("/travel?");
-    expect(meetLinks[0].getAttribute("href")).toContain("flightNumber=6E930");
+    // Prominent Add a flight button in header.
+    expect(
+      screen.getByRole("link", { name: /Add a flight/i }).getAttribute("href"),
+    ).toBe("/travel");
 
-    const countLinks = screen.getAllByRole("link", { name: /View count/i });
-    expect(countLinks).toHaveLength(1);
-    expect(countLinks[0].getAttribute("href")).toContain("flightNumber=AI9533");
+    // Only upcoming open trips expose /travel deep links (never closed history trips).
+    const seeLinks = screen.getAllByRole("link", {
+      name: /See who's flying/i,
+    });
+    expect(seeLinks).toHaveLength(1);
+    expect(seeLinks[0].getAttribute("href")).toContain("/travel?");
+    expect(seeLinks[0].getAttribute("href")).toContain("flightNumber=6E930");
+
+    const viewFlightLinks = screen.getAllByRole("link", { name: /View flight/i });
+    expect(viewFlightLinks).toHaveLength(1);
+    expect(viewFlightLinks[0].getAttribute("href")).toContain("flightNumber=AI9533");
+
+    // Sentence-case status pill & collapsed vibe summary on compact trip card.
+    expect(screen.getByText("Completed")).toBeTruthy();
+    expect(screen.getByText(/1 vibe selected/i)).toBeTruthy();
+
+    // Closed visible trip does not claim to be visible to others.
+    expect(screen.getByText("Not shown (discovery closed)")).toBeTruthy();
 
     // Date-only closed trip uses accurate phrasing, never "Departed".
     expect(

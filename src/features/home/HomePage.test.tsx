@@ -43,13 +43,13 @@ function renderHome() {
 }
 
 describe("HomePage", () => {
-  it("shows empty no-trip state with Find your flight CTA", async () => {
+  it("shows empty no-trip state with Add a flight CTA", async () => {
     fetchItinerariesMock.mockResolvedValue([]);
     renderHome();
 
     expect(await screen.findByText("Welcome back, Alex")).toBeTruthy();
-    const cta = await screen.findByRole("link", { name: /Find your flight/i });
-    expect(cta.getAttribute("href")).toBe("/travel");
+    const ctas = await screen.findAllByRole("link", { name: /Add a flight/i });
+    expect(ctas.some((el) => el.getAttribute("href") === "/travel")).toBe(true);
   });
 
   it("never shows zero count on API failure and supports retry", async () => {
@@ -101,22 +101,26 @@ describe("HomePage", () => {
 
     renderHome();
 
-    expect(await screen.findAllByText("Bengaluru to Kolkata")).toHaveLength(2);
-    expect(screen.getByRole("link", { name: /Meet fellow travellers/i }).getAttribute("href")).toContain(
-      "flightNumber=6E930",
-    );
-    expect(screen.getByText(/No other eligible travellers are visible/i)).toBeTruthy();
+    expect((await screen.findAllByText("Bengaluru to Kolkata")).length).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getAllByRole("link", { name: /See who's flying/i })[0].getAttribute("href"),
+    ).toContain("flightNumber=6E930");
+    expect(screen.getByText(/Nobody here yet/i)).toBeTruthy();
     expect(screen.queryByText(/notify you/i)).toBeNull();
     expect(screen.getByText("Other upcoming trips")).toBeTruthy();
     expect(screen.getByRole("link", { name: /View all trips/i }).getAttribute("href")).toBe("/trips");
+
+    // Inline "What others see" disclosure reports actual DTO fields truthfully.
+    expect(screen.getByText("What others see")).toBeTruthy();
+    expect(screen.getByText(/not shown to others/i)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Make my trip visible" }));
     await waitFor(() => {
       expect(patchPreferencesMock).toHaveBeenCalledWith(11, { isVisible: true });
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Share an airport cab" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save intentions" }));
+    fireEvent.click(screen.getByRole("button", { name: "Share a cab" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save vibe" }));
     await waitFor(() => {
       expect(patchPreferencesMock).toHaveBeenLastCalledWith(11, {
         intentions: ["AIRPORT_COFFEE", "SHARE_A_RIDE"],

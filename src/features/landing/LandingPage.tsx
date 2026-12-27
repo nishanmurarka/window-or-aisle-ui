@@ -2,7 +2,6 @@ import heroWindowImg from "@/assets/hero-window.jpg";
 import { ButtonLink, GoogleGlyph, Icon } from "@/components";
 import { BoardingFeedPreview } from "./BoardingFeedPreview";
 import { CORRIDORS, PROCESS_STEPS } from "./data";
-import { SeatMoodShowcase } from "./SeatMoodShowcase";
 
 export function LandingPage({ loginUrl }: { loginUrl: string }) {
   return (
@@ -11,16 +10,15 @@ export function LandingPage({ loginUrl }: { loginUrl: string }) {
       <section className="container">
         <div className="hero">
           <div className="hero__content">
-            <span className="eyebrow">Private transit network</span>
+            <span className="eyebrow">Same-flight discovery</span>
 
             <h1 className="hero__title">
-              A quieter way to meet <em>fellow travellers.</em>
+              Find people on <em>your flight.</em>
             </h1>
 
             <p className="hero__lead">
-              Share your upcoming flight or layover to connect with verified flyers
-              heading the same way—whether over a terminal coffee or a shared ride
-              from arrivals.
+              Verify your ticket to see who&apos;s flying and choose whether your
+              profile is visible.
             </p>
 
             <div className="hero__actions">
@@ -29,15 +27,15 @@ export function LandingPage({ loginUrl }: { loginUrl: string }) {
                 <span>Sign in with Google</span>
               </ButtonLink>
               <a href="#departures" className="text-link">
-                <span>View departures</span>
+                <span>See example entries</span>
                 <Icon name="arrow-right" size={14} />
               </a>
             </div>
 
             <div className="hero__meta">
-              <span>No PNR required</span>
-              <span>Mutual opt-in</span>
-              <span>Google verified</span>
+              <span>Same-flight only</span>
+              <span>Visibility opt-in</span>
+              <span>Google sign-in</span>
             </div>
           </div>
 
@@ -51,16 +49,16 @@ export function LandingPage({ loginUrl }: { loginUrl: string }) {
             </div>
             <figcaption className="hero-figure__caption">
               <strong>BLR — DEL</strong>
-              <span>FL350 · Evening corridor</span>
+              <span>Example route · Same-flight only</span>
             </figcaption>
           </figure>
         </div>
       </section>
 
-      {/* Static Hub Corridor Index */}
-      <div className="corridor-bar" aria-label="Featured travel corridors">
+      {/* Static Sample Routes Index */}
+      <div className="corridor-bar" aria-label="Example routes">
         <div className="container corridor-bar__inner">
-          <span className="corridor-bar__label">Active corridors</span>
+          <span className="corridor-bar__label">Example routes</span>
           <div className="corridor-bar__list">
             {CORRIDORS.map((route) => (
               <span key={route} className="corridor-bar__item">
@@ -74,15 +72,12 @@ export function LandingPage({ loginUrl }: { loginUrl: string }) {
       {/* Departures Ledger */}
       <BoardingFeedPreview />
 
-      {/* Lounge Photo + Window/Aisle Selector */}
-      <SeatMoodShowcase />
-
       {/* Hairline Process Strip */}
       <section id="process" className="page-section page-section--rule">
         <div className="container stack-md">
           <div className="section-header">
-            <span className="eyebrow">Process</span>
-            <h2 className="section-title">From gate to introduction</h2>
+            <span className="eyebrow">How it works</span>
+            <h2 className="section-title">From flight search to discovery</h2>
           </div>
 
           <div className="process-grid">
@@ -101,16 +96,18 @@ export function LandingPage({ loginUrl }: { loginUrl: string }) {
       <section className="container">
         <div className="closing-band">
           <div className="closing-band__copy">
-            <h2 className="closing-band__title">Flying soon? Put your trip on the board.</h2>
+            <h2 className="closing-band__title">Flying soon? Add your flight.</h2>
             <p className="section-subtitle">
-              Domestic and international routes, built for calm and considered travel.
+              Same-flight discovery with ticket-detail matching and opt-in
+              visibility.
             </p>
           </div>
-          <div>
+          <div className="closing-band__actions">
             <ButtonLink href={loginUrl} variant="primary" size="lg">
-              <span>List your flight</span>
-              <Icon name="arrow-right" size={15} />
+              <GoogleGlyph size={16} />
+              <span>Continue with Google</span>
             </ButtonLink>
+            <span className="closing-band__hint">to add your flight</span>
           </div>
         </div>
       </section>

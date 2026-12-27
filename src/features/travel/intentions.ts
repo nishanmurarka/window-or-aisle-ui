@@ -12,37 +12,37 @@ export const TRAVEL_INTENTIONS: readonly TravelIntentionMeta[] = [
   {
     code: "AIRPORT_COFFEE",
     label: "Airport coffee",
-    shortReason: "airport coffee",
+    shortReason: "Also up for coffee",
     icon: "coffee",
   },
   {
-    code: "SHARE_A_RIDE",
-    label: "Share an airport cab",
-    shortReason: "sharing an airport cab",
-    icon: "car",
+    code: "CASUAL_CONVERSATION",
+    label: "Conversations",
+    shortReason: "Up for conversations",
+    icon: "forum",
   },
   {
-    code: "CASUAL_CONVERSATION",
-    label: "Good conversations",
-    shortReason: "good conversations",
-    icon: "forum",
+    code: "SHARE_A_RIDE",
+    label: "Share a cab",
+    shortReason: "Looking to share a cab",
+    icon: "car",
   },
   {
     code: "PROFESSIONAL_NETWORKING",
     label: "Networking",
-    shortReason: "networking",
+    shortReason: "Open to networking",
     icon: "briefcase",
   },
   {
     code: "EXPLORE_DESTINATION",
     label: "Explore together",
-    shortReason: "exploring together",
+    shortReason: "Wants to explore together",
     icon: "globe",
   },
   {
     code: "JUST_BROWSING",
-    label: "Just looking around",
-    shortReason: "just looking around",
+    label: "Just browsing",
+    shortReason: "Just browsing",
     icon: "eye",
   },
 ] as const;
@@ -105,9 +105,23 @@ export function formatSharedIntentionsSummary(
   const normalized = normalizeIntentions(sharedIntentions);
   if (normalized.length === 0) return null;
   if (normalized.length === 1) {
-    return `Also looking for ${getIntentionMeta(normalized[0]).shortReason}`;
+    return getIntentionMeta(normalized[0]).shortReason;
   }
   return `${normalized.length} shared intentions`;
+}
+
+export function formatPrimarySharedIntention(
+  sharedIntentions: readonly TravelIntention[],
+): { meta: TravelIntentionMeta; text: string; extraCount: number; labels: string } | null {
+  const normalized = normalizeIntentions(sharedIntentions);
+  if (normalized.length === 0) return null;
+  const meta = getIntentionMeta(normalized[0]);
+  return {
+    meta,
+    text: meta.shortReason,
+    extraCount: Math.max(0, normalized.length - 1),
+    labels: normalized.map((code) => getIntentionMeta(code).label).join(", "),
+  };
 }
 
 export function formatSharedInterestsSummary(
@@ -117,7 +131,7 @@ export function formatSharedInterestsSummary(
     return null;
   }
   if (sharedInterests.length === 1) {
-    return `1 shared interest`;
+    return "1 shared interest";
   }
   return `${sharedInterests.length} shared interests`;
 }

@@ -29,14 +29,16 @@ export function TripsPage({ userId }: { userId: string }) {
   return (
     <section className="page-section page-section--tight">
       <div className="container stack-md">
-        <header className="travel-hero" style={{ marginBottom: 0 }}>
-          <span className="eyebrow">Itineraries</span>
-          <h1 className="travel-hero__title">My Trips</h1>
-          <p className="section-subtitle" style={{ maxWidth: "58ch" }}>
-            Manage your upcoming journeys, trip intentions, and discovery
-            visibility. Past, closed, and cancelled trips remain here for
-            reference.
-          </p>
+        <header className="home-greeting">
+          <div className="home-greeting__copy">
+            <span className="eyebrow">Itineraries</span>
+            <h1 className="travel-hero__title">My Trips</h1>
+          </div>
+
+          <Link to="/travel" className="btn btn--primary btn--sm">
+            <Icon name="takeoff" size={15} />
+            <span>Add a flight</span>
+          </Link>
         </header>
 
         {tripsQuery.isLoading ? (
@@ -60,11 +62,11 @@ export function TripsPage({ userId }: { userId: string }) {
         ) : trips.length === 0 ? (
           <EmptyState
             title="No trips yet"
-            description="Search for a flight on Explore and match your boarding pass barcode to save your trip."
+            description="Search for a flight and verify your ticket to save your trip."
             action={
               <Link to="/travel" className="btn btn--primary">
-                <Icon name="compass" size={16} />
-                <span>Explore flights</span>
+                <Icon name="takeoff" size={16} />
+                <span>Add a flight</span>
               </Link>
             }
           />

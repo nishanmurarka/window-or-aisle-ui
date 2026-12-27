@@ -136,7 +136,7 @@ export function mapVerifyErrorMessage(error: unknown): string {
       case 400:
         return error.message || "Invalid file or flight details. No trip was saved.";
       case 401:
-        return "Your session expired. Sign in again to verify your trip.";
+        return "Your session expired. Sign in again to verify your flight.";
       case 403:
         return "Complete your profile before verifying a trip.";
       case 409:
@@ -165,7 +165,7 @@ export function mapPreferencesErrorMessage(error: unknown): string {
       return "Discovery has closed for this trip.";
     }
     if (error.code === "ITINERARY_NOT_VERIFIED") {
-      return "Match your ticket before making this trip visible.";
+      return "Verify your ticket before making this trip visible.";
     }
     if (error.status === 404 || error.code === "ITINERARY_NOT_FOUND") {
       return "This trip could not be found.";

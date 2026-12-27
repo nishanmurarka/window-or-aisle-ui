@@ -36,10 +36,12 @@ afterEach(() => {
 });
 
 describe("VerifyTripDialog", () => {
-  it("handles UNVERIFIED persistence, retry promotion, and optional intentions save with retry on failure", async () => {
+  it("transitions after match to the travel vibe step, retries on preference save error, and saves before closing", async () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
     });
+    const onClose = vi.fn();
+    const onPreferencesSaved = vi.fn();
 
     const unverifiedRes: VerifyItineraryResponse = {
       itineraryId: 501,
@@ -90,13 +92,18 @@ describe("VerifyTripDialog", () => {
             open
             userId="u1"
             flight={FLIGHT}
-            onClose={() => undefined}
+            onClose={onClose}
+            onPreferencesSaved={onPreferencesSaved}
           />
         </QueryClientProvider>
       </MemoryRouter>,
     );
 
-    const submit = screen.getByRole("button", { name: "Verify ticket" });
+    expect(screen.getByRole("heading", { name: "Verify your flight" })).toBeTruthy();
+    expect(screen.getByText(/max 5 MB · up to 5 PDF pages/i)).toBeTruthy();
+    expect(screen.getByText(/scanned in memory/i)).toBeTruthy();
+
+    const submit = screen.getByRole("button", { name: "Verify your ticket" });
     expect((submit as HTMLButtonElement).disabled).toBe(true);
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
@@ -113,30 +120,86 @@ describe("VerifyTripDialog", () => {
 
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.change(input, { target: { files: [pdf] } });
-    fireEvent.click(screen.getByRole("button", { name: "Verify ticket" }));
+    fireEvent.click(screen.getByRole("button", { name: "Verify your ticket" }));
 
     await waitFor(() => {
-      expect(screen.getByText("Ticket matched. Trip saved.")).toBeTruthy();
+      expect(screen.getByText("Ticket details matched")).toBeTruthy();
+      expect(screen.getByText("What's your travel vibe?")).toBeTruthy();
     });
     expect(verifyMock).toHaveBeenLastCalledWith(FLIGHT, pdf, true);
 
-    // Optional intentions step: failed save preserves matched state and lets user retry.
     fireEvent.click(screen.getByRole("button", { name: "Airport coffee" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save intentions" }));
+    fireEvent.click(screen.getByRole("button", { name: "See who's flying" }));
     await waitFor(() => {
       expect(screen.getByRole("alert").textContent).toMatch(/unavailable/i);
     });
-    expect(screen.getByText("Ticket matched. Trip saved.")).toBeTruthy();
+    // Match stays visible and dialog does not close on error.
+    expect(screen.getByText("Ticket details matched")).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Save intentions" }));
+    fireEvent.click(screen.getByRole("button", { name: "See who's flying" }));
     await waitFor(() => {
-      expect(screen.getByText("Saved")).toBeTruthy();
+      expect(onPreferencesSaved).toHaveBeenCalledWith(["AIRPORT_COFFEE"]);
+      expect(onClose).toHaveBeenCalledTimes(1);
     });
     expect(patchPreferencesMock).toHaveBeenCalledTimes(2);
 
     const trips = client.getQueryData<SavedTripRecord[]>(queryKeys.myTrips("u1"));
     expect(trips?.[0].verificationStatus).toBe("DOCUMENT_MATCHED");
     expect(trips?.[0].intentions).toEqual(["AIRPORT_COFFEE"]);
+  });
+
+  it("supports Escape dismiss and Skip for now after match without saving preferences", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    const onClose = vi.fn();
+    const onCompleteAfterMatch = vi.fn();
+
+    const view = render(
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <VerifyTripDialog
+            open
+            userId="u1"
+            flight={FLIGHT}
+            onClose={onClose}
+            onCompleteAfterMatch={onCompleteAfterMatch}
+          />
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    verifyMock.mockResolvedValueOnce({
+      itineraryId: 502,
+      flightId: 102,
+      ...FLIGHT,
+      verificationStatus: "DOCUMENT_MATCHED",
+      verificationMethod: "BARCODE",
+      itineraryStatus: "ACTIVE",
+      isVisible: false,
+      alreadyRegistered: false,
+      verificationOutcome: "DOCUMENT_MATCHED",
+      discoveryOpen: true,
+      intentions: [],
+    });
+
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const pdf = new File(["%PDF-1.4"], "ticket.pdf", { type: "application/pdf" });
+    fireEvent.change(input, { target: { files: [pdf] } });
+    fireEvent.click(screen.getByRole("button", { name: "Verify your ticket" }));
+    await waitFor(() => {
+      expect(screen.getByText("What's your travel vibe?")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(onCompleteAfterMatch).toHaveBeenCalledTimes(1);
+    expect(patchPreferencesMock).not.toHaveBeenCalled();
+    view.unmount();
   });
 
   it("rejects invalid file types locally without claiming a trip was saved", () => {
