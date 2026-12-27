@@ -1,5 +1,5 @@
 import type { FlightOption } from "@/types/travel";
-import { Icon } from "@/components";
+import { AirlineLogo, Icon } from "@/components";
 
 interface FlightResultsListProps {
   flights: FlightOption[];
@@ -72,6 +72,10 @@ export function FlightResultsList({
 
             <div className="flight-option__meta">
               <div className="flight-option__code-row">
+                <AirlineLogo
+                  flightNumberOrCode={flight.airlineCode || flight.displayAirlineCode}
+                  size={24}
+                />
                 <span className="flight-option__code mono">{flightLabel}</span>
                 {flight.isCodeshare && (
                   <span className="pill">Codeshare</span>

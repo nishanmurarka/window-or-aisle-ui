@@ -1,3 +1,4 @@
+export { AirlineLogo, resolveAirlineCode } from "./AirlineLogo";
 export { AirportAutocomplete } from "./AirportAutocomplete";
 export { BrandMark, BrandWordmark } from "./BrandMark";
 export { Button, ButtonLink } from "./Button";

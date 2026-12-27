@@ -19,6 +19,7 @@ import type {
   ViewerAccess,
 } from "@/types/travel";
 import {
+  AirlineLogo,
   AirportAutocomplete,
   Button,
   Card,
@@ -1000,6 +1001,10 @@ export function TravelPage({
                 <div className="selected-flight-summary__info">
                   <span className="eyebrow">Selected flight</span>
                   <div className="selected-flight-summary__main">
+                    <AirlineLogo
+                      flightNumberOrCode={activeFlightIdentity.flightNumber}
+                      size={24}
+                    />
                     <span className="mono selected-flight-summary__route">
                       {activeFlightIdentity.originAirport} →{" "}
                       {activeFlightIdentity.destinationAirport}
@@ -1123,14 +1128,23 @@ export function TravelPage({
                       {selectedFlight ? (
                         <>
                           <span className="eyebrow">Selected flight</span>
-                          <span className="mono" style={{ fontSize: "0.9rem" }}>
-                            {selectedFlight.displayAirlineCode}
-                            {selectedFlight.flightNumber
-                              ? ` ${selectedFlight.flightNumber}`
-                              : ""}{" "}
-                            · {selectedFlight.originAirport} →{" "}
-                            {selectedFlight.destinationAirport} ·{" "}
-                            {selectedFlight.departureTimeLabel}
+                          <span className="inline-flight-code mono" style={{ fontSize: "0.9rem" }}>
+                            <AirlineLogo
+                              flightNumberOrCode={
+                                selectedFlight.airlineCode ||
+                                selectedFlight.displayAirlineCode
+                              }
+                              size={20}
+                            />
+                            <span>
+                              {selectedFlight.displayAirlineCode}
+                              {selectedFlight.flightNumber
+                                ? ` ${selectedFlight.flightNumber}`
+                                : ""}{" "}
+                              · {selectedFlight.originAirport} →{" "}
+                              {selectedFlight.destinationAirport} ·{" "}
+                              {selectedFlight.departureTimeLabel}
+                            </span>
                           </span>
                         </>
                       ) : (

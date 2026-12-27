@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { Airport, SavedTripRecord } from "@/types/travel";
-import { BoardingPass, Button, Icon } from "@/components";
+import { AirlineLogo, BoardingPass, Button, Icon } from "@/components";
 import { normalizeIntentions } from "./intentions";
 import {
   buildExploreDeepLink,
@@ -78,11 +78,14 @@ export function TripCard({
             </div>
           )}
 
-          <div className="ledger-cell__secondary">
-            {trip.flightNumber} · {schedule.label}
-            {!isClosed && typeof trip.visibleTravellerCount === "number"
-              ? ` · ${trip.visibleTravellerCount} ${trip.visibleTravellerCount === 1 ? "person" : "people"} visible`
-              : ""}
+          <div className="inline-flight-code ledger-cell__secondary">
+            <AirlineLogo flightNumberOrCode={trip.flightNumber} size={20} />
+            <span>
+              {trip.flightNumber} · {schedule.label}
+              {!isClosed && typeof trip.visibleTravellerCount === "number"
+                ? ` · ${trip.visibleTravellerCount} ${trip.visibleTravellerCount === 1 ? "person" : "people"} visible`
+                : ""}
+            </span>
           </div>
 
           {mismatchNote && <p className="trip-mismatch-note">{mismatchNote}</p>}

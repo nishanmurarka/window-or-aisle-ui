@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { SavedTripRecord } from "@/types/travel";
 import {
+  AirlineLogo,
   Button,
   Card,
   EmptyState,
@@ -131,6 +132,10 @@ export function HomePage({
                   <div className="hero-journey__top">
                     <div className="hero-journey__route-block">
                       <div className="hero-journey__badges">
+                        <AirlineLogo
+                          flightNumberOrCode={heroTrip.flightNumber}
+                          size={22}
+                        />
                         <span className="pill pill--window mono">
                           {heroTrip.flightNumber}
                         </span>
@@ -285,8 +290,14 @@ export function HomePage({
                           </span>
                         )}
                         <div className="compact-trip__foot">
-                          <span className="ledger-cell__secondary">
-                            {trip.flightNumber} · {schedule.label}
+                          <span className="inline-flight-code ledger-cell__secondary">
+                            <AirlineLogo
+                              flightNumberOrCode={trip.flightNumber}
+                              size={18}
+                            />
+                            <span>
+                              {trip.flightNumber} · {schedule.label}
+                            </span>
                           </span>
                           <Link
                             to={buildExploreDeepLink(trip)}

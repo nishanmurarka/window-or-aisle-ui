@@ -6,7 +6,7 @@ import type {
   TravellerView,
   ViewerAccess,
 } from "@/types/travel";
-import { Button, EmptyState, Icon, Problem } from "@/components";
+import { AirlineLogo, Button, EmptyState, Icon, Problem } from "@/components";
 import { TravellerCard } from "./TravellerCard";
 import { TravellerPreviewCard } from "./TravellerPreviewCard";
 import { TravelIntentionsEditor } from "./TravelIntentionsEditor";
@@ -89,9 +89,12 @@ export function TravellerResults({
             Who&apos;s on your flight?
           </h2>
           {flight && (
-            <p className="flight-header-meta mono">
-              {flight.flightNumber} · {flight.originAirport} →{" "}
-              {flight.destinationAirport} · {flight.departureDate}
+            <p className="inline-flight-code flight-header-meta mono">
+              <AirlineLogo flightNumberOrCode={flight.flightNumber} size={18} />
+              <span>
+                {flight.flightNumber} · {flight.originAirport} →{" "}
+                {flight.destinationAirport} · {flight.departureDate}
+              </span>
             </p>
           )}
         </div>
