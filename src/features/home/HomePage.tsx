@@ -18,6 +18,10 @@ import {
   getFirstName,
   splitTrips,
 } from "@/features/travel/journey";
+import {
+  getIntentionLabel,
+  normalizeIntentions,
+} from "@/features/travel/intentions";
 import { TravelIntentionsEditor } from "@/features/travel/TravelIntentionsEditor";
 import { useAirports } from "@/features/travel/useAirports";
 import { useSavedTrips } from "@/features/travel/useSavedTrips";
@@ -42,6 +46,9 @@ export function HomePage({
   const trips = tripsQuery.data ?? [];
 
   const [verifyingTrip, setVerifyingTrip] = useState<SavedTripRecord | null>(
+    null,
+  );
+  const [vibeExpandedForTrip, setVibeExpandedForTrip] = useState<number | null>(
     null,
   );
 
@@ -235,15 +242,82 @@ export function HomePage({
 
                   <div className="hero-journey__divider" aria-hidden="true" />
 
-                  <TravelIntentionsEditor
-                    userId={userId}
-                    itineraryId={heroTrip.itineraryId}
-                    flight={flightIdentity}
-                    savedIntentions={heroTrip.intentions}
-                    closed={heroTrip.discoveryOpen === false}
-                    heading="What's your travel vibe?"
-                    compact
-                  />
+                  {(() => {
+                    const normalizedVibes = normalizeIntentions(
+                      heroTrip.intentions,
+                    );
+                    const vibeSummary =
+                      normalizedVibes.length > 0
+                        ? normalizedVibes
+                            .map((code) => getIntentionLabel(code))
+                            .join(", ")
+                        : "Not set";
+                    const vibeExpanded =
+                      vibeExpandedForTrip === heroTrip.itineraryId;
+
+                    return (
+                      <div className="hero-vibe-collapse">
+                        <div className="hero-vibe-collapse__head">
+                          <div className="hero-vibe-collapse__copy">
+                            <span className="hero-vibe-collapse__title">
+                              Travel vibe
+                            </span>
+                            {!vibeExpanded && (
+                              <span
+                                className={
+                                  normalizedVibes.length > 0
+                                    ? "hero-vibe-collapse__summary hero-vibe-collapse__summary--set"
+                                    : "hero-vibe-collapse__summary"
+                                }
+                              >
+                                {vibeSummary}
+                              </span>
+                            )}
+                          </div>
+
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            aria-expanded={vibeExpanded}
+                            onClick={() =>
+                              setVibeExpandedForTrip((prev) =>
+                                prev === heroTrip.itineraryId
+                                  ? null
+                                  : heroTrip.itineraryId,
+                              )
+                            }
+                          >
+                            <span>{vibeExpanded ? "Done" : "Edit vibe"}</span>
+                            <Icon
+                              name="chevron-down"
+                              size={14}
+                              className={
+                                vibeExpanded
+                                  ? "hero-vibe-collapse__chevron hero-vibe-collapse__chevron--open"
+                                  : "hero-vibe-collapse__chevron"
+                              }
+                            />
+                          </Button>
+                        </div>
+
+                        {vibeExpanded && (
+                          <div className="hero-vibe-collapse__body">
+                            <TravelIntentionsEditor
+                              userId={userId}
+                              itineraryId={heroTrip.itineraryId}
+                              flight={flightIdentity}
+                              savedIntentions={normalizedVibes}
+                              closed={heroTrip.discoveryOpen === false}
+                              heading="What's your travel vibe?"
+                              compact
+                              onSaved={() => setVibeExpandedForTrip(null)}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </Card>
               );
             })()}

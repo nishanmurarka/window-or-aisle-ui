@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { TravellerCard } from "./TravellerCard";
 
 afterEach(cleanup);
@@ -29,12 +29,12 @@ describe("TravellerCard", () => {
     expect(container.textContent).not.toMatch(/score|%|match pts|top match|coming soon/i);
     expect(screen.getByText("Just browsing")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Connect/i })).toBeNull();
-    // Non-shared interests stay collapsed under More details rather than implying shared commonality.
-    expect(container.querySelector(".traveller-row__interests")).toBeNull();
-    expect(screen.getByText("More details")).toBeTruthy();
+    expect(screen.queryByText("More details")).toBeNull();
+    expect(screen.getByRole("button", { name: "Show details" }).getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("renders minimal card with initial, age, verified icon, primary shared intention, and puts interests inside More details without pill chips", () => {
+  it("expands on card tap to reveal shared/other interests without Chat button triggering expansion", () => {
+    const onChat = vi.fn();
     const { container } = render(
       <TravellerCard
         index={1}
@@ -51,6 +51,13 @@ describe("TravellerCard", () => {
           sharedIntentions: ["AIRPORT_COFFEE"],
           sharedInterests: ["Coffee", "Music", "Travel"],
         }}
+        chatAction={{
+          label: "Chat",
+          ariaLabel: "Start chat with N, 24",
+          icon: "forum",
+          variant: "secondary",
+          onClick: onChat,
+        }}
       />,
     );
 
@@ -62,16 +69,25 @@ describe("TravellerCard", () => {
     );
     expect(screen.getByText("Engineer · Female")).toBeTruthy();
     expect(screen.getByText("Also up for coffee")).toBeTruthy();
-    expect(container.querySelector(".traveller-chip")).toBeNull();
-    const details = container.querySelector("details")!;
-    expect(details).toBeTruthy();
-    expect(details.textContent).toContain("Shared interests");
-    expect(details.textContent).toContain("Coffee · Music · Travel");
-    expect(details.textContent).toContain("Other interests");
-    expect(details.textContent).toContain("Chess");
+    expect(screen.queryByText("Shared interests")).toBeNull();
+
+    // Clicking Chat does NOT expand card details.
+    fireEvent.click(screen.getByRole("button", { name: "Start chat with N, 24" }));
+    expect(onChat).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Shared interests")).toBeNull();
+
+    // Clicking the chevron toggle expands details; clicking again collapses.
+    fireEvent.click(screen.getByRole("button", { name: "Show details" }));
+    expect(screen.getByText("Shared interests")).toBeTruthy();
+    expect(screen.getByText("Coffee · Music · Travel")).toBeTruthy();
+    expect(screen.getByText("Other interests")).toBeTruthy();
+    expect(screen.getByText("Chess")).toBeTruthy();
     expect(
       screen.getByRole("img", { name: "Ticket details matched" }),
     ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Hide details" }));
+    expect(screen.queryByText("Shared interests")).toBeNull();
   });
 
   it("renders primary shared intention with +N more and accessible aria-label", () => {
@@ -95,5 +111,37 @@ describe("TravellerCard", () => {
     expect(primary.parentElement?.getAttribute("aria-label")).toContain(
       "Airport coffee, Conversations",
     );
+  });
+
+  it("renders a disabled button with blocked icon and reason instead of Unavailable text", () => {
+    render(
+      <TravellerCard
+        index={0}
+        traveller={{
+          userId: "u4",
+          name: "Priya",
+          profession: "Designer",
+          verificationStatus: "VERIFIED",
+          relationshipStatus: "UNAVAILABLE",
+          intentions: [],
+          sharedIntentions: [],
+          sharedInterests: [],
+        }}
+        chatAction={{
+          label: "Chat",
+          ariaLabel: "Chat unavailable",
+          icon: "ban",
+          reason: "Messaging isn't available for this passenger.",
+          variant: "secondary",
+          disabled: true,
+        }}
+      />,
+    );
+
+    const btn = screen.getByRole("button", { name: "Chat unavailable" }) as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+    expect(btn.textContent?.trim()).toBe("Chat");
+    expect(btn.querySelector("svg")).not.toBeNull();
+    expect(screen.getByText("Messaging isn't available for this passenger.")).toBeTruthy();
   });
 });

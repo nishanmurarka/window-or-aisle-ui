@@ -367,8 +367,9 @@ test("Iteration 2 Phase 1 journey: Home, Explore, anonymous PREVIEW, verify + in
   await page.getByRole("dialog").getByRole("button", { name: "See who's flying" }).click();
 
   // 4. FULL ranked discovery in server order, stale-cursor restart once, then Load more succeeds.
-  await expect(page.getByRole("heading", { name: "Who's on your flight?" })).toBeVisible();
-  await expect(page.getByText("Best matches first")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "On your flight" })).toBeVisible();
+  await expect(page.getByText("2 travellers")).toBeVisible();
+  await expect(page.getByText("Best matches first")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "N, 24" })).toBeVisible();
   await expect(page.getByText("Also up for coffee")).toBeVisible();
   await expect(page.getByRole("img", { name: "Ticket details matched" }).first()).toBeVisible();
@@ -378,6 +379,7 @@ test("Iteration 2 Phase 1 journey: Home, Explore, anonymous PREVIEW, verify + in
   await expect(page.getByText(/List refreshed/i)).toBeVisible();
   await page.getByRole("button", { name: "Load more" }).click();
   await expect(page.getByRole("heading", { name: "R, 31" })).toBeVisible();
+  await expect(page.getByText("Best matches first")).toBeVisible();
 
   // Check short mobile viewport (320x464) overflow
   await page.setViewportSize({ width: 360, height: 780 });

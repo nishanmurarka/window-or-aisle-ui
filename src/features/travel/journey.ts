@@ -203,6 +203,21 @@ export function formatDepartureSchedule(
   }
 }
 
+export function formatShortFlightDate(isoDate: string): string {
+  const trimmed = isoDate.trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (!match) return trimmed;
+  const date = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])),
+  );
+  if (!Number.isFinite(date.getTime())) return trimmed;
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 export function getFirstName(fullName: string | null | undefined): string {
   const first = (fullName ?? "").trim().split(/\s+/).find(Boolean);
   return first ?? "";

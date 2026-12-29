@@ -11,15 +11,15 @@
   --surface-glass-strong: rgba(10, 10, 12, 0.96);
 
   /* ── Precision Hairlines ── */
-  --border-subtle: rgba(255, 255, 255, 0.075);
-  --border-default: rgba(255, 255, 255, 0.13);
-  --border-strong: rgba(255, 255, 255, 0.24);
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-default: rgba(255, 255, 255, 0.16);
+  --border-strong: rgba(255, 255, 255, 0.28);
 
-  /* ── Ink Scale (Warm Alabaster, WCAG >=4.5:1 on surfaces) ── */
-  --ink-primary: #f4f1ec;
-  --ink-secondary: #b1adb5;
-  --ink-muted: #95919b;
-  --ink-subtle: #86828c;
+  /* ── Ink Scale (High-contrast Warm Alabaster, WCAG AA+ on dark surfaces) ── */
+  --ink-primary: #f6f3ef;
+  --ink-secondary: #cbc7d0;
+  --ink-muted: #ada8b4;
+  --ink-subtle: #9994a2;
   --ink-inverse: #0d0d10;
 
   /* ── Restrained Luxury Accents ── */
@@ -48,16 +48,16 @@
   --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
   --font-mono: "Red Hat Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* ── Refined Compact Type Scale ── */
-  --text-2xs: 0.6875rem;
-  --text-xs: 0.75rem;
-  --text-sm: 0.84375rem;
+  /* ── Readable Mobile-First Type Scale ── */
+  --text-2xs: 0.75rem;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
   --text-base: 0.9375rem;
   --text-lg: 1rem;
   --text-xl: 1.15rem;
-  --text-2xl: clamp(1.4rem, 2.5vw, 1.8rem);
-  --text-3xl: clamp(1.75rem, 3.3vw, 2.45rem);
-  --text-display: clamp(2.35rem, 4.6vw, 3.85rem);
+  --text-2xl: clamp(1.35rem, 2.5vw, 1.8rem);
+  --text-3xl: clamp(1.5rem, 3.3vw, 2.45rem);
+  --text-display: clamp(2.15rem, 4.6vw, 3.85rem);
 
   /* ── Tight Editorial Spacing ── */
   --space-1: 4px;
@@ -92,5 +92,11 @@
 
   /* ── Shell Constants ── */
   --container-max: 1180px;
-  --header-height: 60px;
+  --header-height: 52px;
+}
+
+@media (min-width: 820px) {
+  :root {
+    --header-height: 60px;
+  }
 }

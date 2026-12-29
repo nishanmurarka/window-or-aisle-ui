@@ -196,9 +196,9 @@ test("Phase 2B chat UX: intro, incoming reply unlock, XSS safety, retry idempote
     throw new Error(`Unhandled route: ${method} ${path}`);
   });
 
-  // 1. Mobile 320px: Say hello from FULL discovery and verify outgoing pending locks composer.
+  // 1. Mobile 320px: Start chat from FULL discovery and verify outgoing pending locks composer.
   await page.goto("/travel?flightNumber=6E930&departureDate=2099-12-25&originAirport=DEL&destinationAirport=CCU");
-  await page.getByRole("button", { name: "Say hello" }).click();
+  await page.getByRole("button", { name: "Start chat with N, 24" }).click();
   await page.getByLabel("Your introduction").fill("Coffee at Gate 4?");
   await page.getByRole("button", { name: "Send introduction" }).click();
   await expect(page).toHaveURL(new RegExp(`/chats/${convId}$`));

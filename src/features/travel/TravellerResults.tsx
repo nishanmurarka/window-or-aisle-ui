@@ -17,6 +17,7 @@ import { TravellerCard, type TravellerChatAction } from "./TravellerCard";
 import { TravellerPreviewCard } from "./TravellerPreviewCard";
 import { TravelIntentionsEditor } from "./TravelIntentionsEditor";
 import { TripVerificationBanner } from "./TripVerificationBanner";
+import { formatShortFlightDate } from "./journey";
 import { isFullTravellerSummary } from "./verification";
 
 interface TravellerResultsProps {
@@ -133,13 +134,17 @@ export function TravellerResults({
     switch (status) {
       case "NONE":
         return {
-          label: "Say hello",
+          label: "Chat",
+          ariaLabel: `Start chat with ${getPeerLabel(traveller)}`,
+          icon: "forum",
           variant: "secondary",
           onClick: () => setIntroTarget(traveller),
         };
       case "OUTGOING_PENDING":
         return {
-          label: "Awaiting reply",
+          label: "Pending",
+          ariaLabel: "Awaiting reply",
+          icon: "clock",
           variant: "ghost",
           loading: openingUserId === traveller.userId,
           onClick: () => void handleOpenExisting(traveller, status),
@@ -147,58 +152,70 @@ export function TravellerResults({
       case "INCOMING_PENDING":
         return {
           label: "Reply",
+          ariaLabel: `Reply to ${getPeerLabel(traveller)}`,
+          icon: "forum",
           variant: "primary",
           loading: openingUserId === traveller.userId,
           onClick: () => void handleOpenExisting(traveller, status),
         };
       case "ACTIVE":
         return {
-          label: "Open chat",
+          label: "Open",
+          ariaLabel: `Open chat with ${getPeerLabel(traveller)}`,
+          icon: "forum",
           variant: "secondary",
           loading: openingUserId === traveller.userId,
           onClick: () => void handleOpenExisting(traveller, status),
         };
       case "UNAVAILABLE":
         return {
-          label: "Unavailable",
-          variant: "ghost",
+          label: "Chat",
+          ariaLabel: "Chat unavailable",
+          icon: "ban",
+          reason: "Messaging isn't available for this passenger.",
+          variant: "secondary",
           disabled: true,
         };
     }
   }
 
+  const shortDate = flight ? formatShortFlightDate(flight.departureDate) : "";
+  const showRankingNote = effectiveAccess === "FULL" && fullTravellers.length > 1;
+
   return (
     <section ref={sectionRef} className="results-section" aria-live="polite">
       <div className="results-header">
         <div className="results-header__title-group">
-          <h2
-            ref={headingRef}
-            tabIndex={-1}
-            className="results-heading"
-            style={{ fontSize: "var(--text-2xl)" }}
-          >
-            Who&apos;s on your flight?
-          </h2>
+          <div className="results-header__title-row">
+            <h2
+              ref={headingRef}
+              tabIndex={-1}
+              className="results-heading"
+            >
+              On your flight
+            </h2>
+            {effectiveAccess === "FULL" && fullTravellers.length > 0 && (
+              <p className="results-header__summary">
+                <span>
+                  {fullDisplayCount}{" "}
+                  {fullDisplayCount === 1 ? "traveller" : "travellers"}
+                </span>
+                {showRankingNote && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>Best matches first</span>
+                  </>
+                )}
+              </p>
+            )}
+          </div>
           {flight && (
             <p className="inline-flight-code flight-header-meta mono">
               <AirlineLogo flightNumberOrCode={flight.flightNumber} size={18} />
               <span>
                 {flight.flightNumber} · {flight.originAirport} →{" "}
-                {flight.destinationAirport} · {flight.departureDate}
+                {flight.destinationAirport} · {shortDate}
               </span>
-            </p>
-          )}
-        </div>
-
-        <div className="results-header__meta">
-          {effectiveAccess === "FULL" && fullTravellers.length > 0 && (
-            <p className="results-header__summary">
-              <span>
-                {fullDisplayCount}{" "}
-                {fullDisplayCount === 1 ? "person" : "people"} on your flight
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>Best matches first</span>
             </p>
           )}
         </div>
@@ -216,32 +233,27 @@ export function TravellerResults({
           <div className="compact-status-bar" role="status">
             <span className="compact-status-bar__text">
               <span className="traveller-row__verified" aria-hidden="true">
-                <Icon name="check" size={11} />
+                <Icon name="check" size={10} />
               </span>
               <span>
                 {trip?.verificationStatus === "VERIFIED"
                   ? "Verified"
                   : "Ticket details matched"}
-                {trip
-                  ? trip.isVisible
-                    ? " · Visible"
-                    : " · Private"
-                  : ""}
+                {trip && !trip.isVisible ? " · Private" : ""}
               </span>
             </span>
             <div className="compact-status-bar__actions">
               {canEditVibe && (
-                <Button
+                <button
                   type="button"
-                  variant="ghost"
-                  size="sm"
+                  className="compact-status-bar__action"
                   aria-expanded={editingVibe}
                   onClick={() => setEditingVibe((prev) => !prev)}
                 >
                   {editingVibe ? "Done" : "Edit vibe"}
-                </Button>
+                </button>
               )}
-              <Link to="/trips" className="btn btn--secondary btn--sm">
+              <Link to="/trips" className="compact-status-bar__action">
                 Manage trip
               </Link>
             </div>
@@ -278,7 +290,7 @@ export function TravellerResults({
           title="Discovery has closed for this flight."
           description={
             flight
-              ? `${flight.flightNumber} · ${flight.originAirport} → ${flight.destinationAirport} · ${flight.departureDate}`
+              ? `${flight.flightNumber} · ${flight.originAirport} → ${flight.destinationAirport} · ${shortDate}`
               : "Discovery for this flight is no longer open."
           }
           action={

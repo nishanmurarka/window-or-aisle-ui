@@ -126,8 +126,8 @@ export function ProfilePage({
           </h1>
           <p className="section-subtitle" style={{ maxWidth: "54ch" }}>
             {isEdit
-              ? "Update the details available to eligible verified people on the same flight when you opt in to visibility."
-              : "A few brief details help people on the same flight recognize shared interests when you opt in to visibility."}
+              ? "Shown only to verified passengers on your visible flights."
+              : "Shared only when you opt in to visibility on a verified flight."}
           </p>
         </div>
 

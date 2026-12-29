@@ -3,7 +3,13 @@
   width: 100%;
   max-width: var(--container-max);
   margin-inline: auto;
-  padding-inline: clamp(16px, 4vw, 32px);
+  padding-inline: var(--space-4);
+}
+
+@media (min-width: 720px) {
+  .container {
+    padding-inline: clamp(16px, 4vw, 32px);
+  }
 }
 
 .app-main {
@@ -12,11 +18,21 @@
 }
 
 .page-section {
-  padding-block: clamp(44px, 6vw, 68px);
+  padding-block: var(--space-6);
 }
 
 .page-section--tight {
-  padding-block: clamp(28px, 4vw, 48px);
+  padding-block: var(--space-4) var(--space-6);
+}
+
+@media (min-width: 720px) {
+  .page-section {
+    padding-block: clamp(44px, 6vw, 68px);
+  }
+
+  .page-section--tight {
+    padding-block: clamp(28px, 4vw, 48px);
+  }
 }
 
 .page-section--rule {
@@ -63,6 +79,7 @@
   position: sticky;
   top: 0;
   z-index: 40;
+  padding-top: env(safe-area-inset-top, 0px);
   background: var(--surface-glass);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -242,7 +259,7 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: stretch;
-  height: 64px;
+  height: 56px;
 }
 
 .nav-icon-wrap {
@@ -313,11 +330,11 @@
 }
 
 .has-bottom-nav .app-main {
-  padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
 }
 
 .has-bottom-nav .site-footer {
-  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 820px) {
