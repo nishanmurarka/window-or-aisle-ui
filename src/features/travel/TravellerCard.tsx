@@ -202,12 +202,12 @@ export function TravellerCard({
         )}
       </div>
 
-      {(hasIntentionRow || hasMoreDetails) && (
+      {(hasIntentionRow || hasMoreDetails || chatAction?.reason) && (
         hasMoreDetails ? (
           <button
             type="button"
             className={
-              hasIntentionRow
+              hasIntentionRow || chatAction?.reason
                 ? "traveller-row__meta-toggle"
                 : "traveller-row__meta-toggle traveller-row__meta-toggle--bare"
             }
@@ -218,6 +218,11 @@ export function TravellerCard({
           >
             <span className="traveller-row__meta-content">
               {intentionContent}
+              {chatAction?.reason && (
+                <span className="traveller-row__chat-reason">
+                  {chatAction.reason}
+                </span>
+              )}
             </span>
             <Icon
               name="chevron-down"
@@ -230,12 +235,17 @@ export function TravellerCard({
             />
           </button>
         ) : (
-          <div className="traveller-row__meta-static">{intentionContent}</div>
+          <div className="traveller-row__meta-static">
+            <span className="traveller-row__meta-content">
+              {intentionContent}
+              {chatAction?.reason && (
+                <span className="traveller-row__chat-reason">
+                  {chatAction.reason}
+                </span>
+              )}
+            </span>
+          </div>
         )
-      )}
-
-      {chatAction?.reason && (
-        <p className="traveller-row__chat-reason">{chatAction.reason}</p>
       )}
 
       {hasMoreDetails && expanded && (

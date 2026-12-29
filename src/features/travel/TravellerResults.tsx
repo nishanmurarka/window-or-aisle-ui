@@ -37,6 +37,7 @@ interface TravellerResultsProps {
   onVerifyClick: () => void;
   onPreferencesSaved?: () => void;
   onExploreClick?: () => void;
+  hideFlightSummaryRow?: boolean;
 }
 
 function getPeerLabel(traveller: Traveller): string {
@@ -69,6 +70,7 @@ export function TravellerResults({
   onVerifyClick,
   onPreferencesSaved,
   onExploreClick,
+  hideFlightSummaryRow = false,
 }: TravellerResultsProps) {
   const navigate = useNavigate();
   const chat = useOptionalChat();
@@ -209,7 +211,7 @@ export function TravellerResults({
               </p>
             )}
           </div>
-          {flight && (
+          {flight && !hideFlightSummaryRow && (
             <p className="inline-flight-code flight-header-meta mono">
               <AirlineLogo flightNumberOrCode={flight.flightNumber} size={18} />
               <span>

@@ -2211,6 +2211,10 @@
   overflow-wrap: anywhere;
 }
 
+.search-summary-bar__nowrap {
+  white-space: nowrap;
+}
+
 .search-summary-bar__actions {
   display: inline-flex;
   align-items: center;
@@ -2746,6 +2750,9 @@
 }
 
 .traveller-row__meta-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
   flex: 1;
 }

@@ -509,12 +509,19 @@ export function TravelPage({
     const prefersReducedMotion =
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    travellersSectionRef.current?.scrollIntoView?.({
-      behavior: prefersReducedMotion ? "auto" : "smooth",
-      block: "start",
-    });
+    if (!searchFormCollapsed) {
+      travellersSectionRef.current?.scrollIntoView?.({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    } else if (typeof window.scrollTo === "function") {
+      window.scrollTo({
+        top: 0,
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+      });
+    }
     travellersHeadingRef.current?.focus({ preventScroll: true });
-  }, []);
+  }, [searchFormCollapsed]);
 
   useEffect(() => {
     if (
@@ -849,9 +856,29 @@ export function TravelPage({
                   <AirlineLogo flightNumberOrCode={summaryLogoCode} size={20} />
                 )}
                 <span className="mono search-summary-bar__text">
-                  {activeFlightIdentity
-                    ? `${activeFlightIdentity.flightNumber} · ${activeFlightIdentity.originAirport} → ${activeFlightIdentity.destinationAirport} · ${summaryDate}`
-                    : `${routePreview} · ${summaryDate}`}
+                  {activeFlightIdentity ? (
+                    <>
+                      {activeFlightIdentity.flightNumber} ·{" "}
+                      <span className="search-summary-bar__nowrap">
+                        {activeFlightIdentity.originAirport} →{" "}
+                        {activeFlightIdentity.destinationAirport}
+                      </span>{" "}
+                      ·{" "}
+                      <span className="search-summary-bar__nowrap">
+                        {summaryDate}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="search-summary-bar__nowrap">
+                        {routePreview}
+                      </span>{" "}
+                      ·{" "}
+                      <span className="search-summary-bar__nowrap">
+                        {summaryDate}
+                      </span>
+                    </>
+                  )}
                 </span>
               </div>
             </div>
@@ -1257,6 +1284,7 @@ export function TravelPage({
               }
             }}
             onExploreClick={handleExploreReset}
+            hideFlightSummaryRow={searchFormCollapsed}
           />
         )}
       </div>

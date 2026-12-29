@@ -109,6 +109,7 @@ describe("TravelPage ranked discovery and stale-cursor recovery", () => {
     expect(screen.getAllByText(/25 Dec/).length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText(/2099-12-25/)).toBeNull();
     expect(screen.getByText("Also up for coffee")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Show details" }));
     expect(screen.getByText("Music")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Connect/i })).toBeNull();
 
