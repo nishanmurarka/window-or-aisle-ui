@@ -121,16 +121,13 @@ export function ProfilePage({
     <section className="page-section page-section--tight">
       <div className="container">
         <div className="travel-hero">
-          <span className="eyebrow">
-            {isEdit ? "Account · Profile" : "Step 1 of 1 · Profile"}
-          </span>
           <h1 className="travel-hero__title">
             {isEdit ? "Your profile" : "Complete your profile"}
           </h1>
           <p className="section-subtitle" style={{ maxWidth: "54ch" }}>
             {isEdit
-              ? "Update the details available to eligible verified people on the same flight when you opt in to visibility."
-              : "A few brief details help people on the same flight recognize shared interests when you opt in to visibility."}
+              ? "Shown only to verified passengers on your visible flights."
+              : "Shared only when you opt in to visibility on a verified flight."}
           </p>
         </div>
 

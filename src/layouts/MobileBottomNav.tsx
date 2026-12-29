@@ -28,6 +28,12 @@ export const APP_NAV_ITEMS: AppNavItem[] = [
     match: (path) => path === "/trips",
   },
   {
+    to: "/chats",
+    label: "Chats",
+    icon: "forum",
+    match: (path) => path === "/chats" || path.startsWith("/chats/"),
+  },
+  {
     to: "/profile",
     label: "Profile",
     icon: "user",
@@ -35,7 +41,7 @@ export const APP_NAV_ITEMS: AppNavItem[] = [
   },
 ];
 
-export function MobileBottomNav() {
+export function MobileBottomNav({ chatBadge }: { chatBadge?: string | null }) {
   const { pathname } = useLocation();
 
   return (
@@ -43,6 +49,7 @@ export function MobileBottomNav() {
       <ul className="bottom-nav__list">
         {APP_NAV_ITEMS.map((item) => {
           const active = item.match(pathname);
+          const badge = item.to === "/chats" ? chatBadge : null;
           return (
             <li key={item.to} style={{ display: "flex" }}>
               <Link
@@ -53,9 +60,17 @@ export function MobileBottomNav() {
                     : "bottom-nav__link"
                 }
                 aria-current={active ? "page" : undefined}
+                aria-label={badge ? `${item.label}, ${badge} unread` : undefined}
                 style={{ width: "100%" }}
               >
-                <Icon name={item.icon} size={19} />
+                <span className="nav-icon-wrap">
+                  <Icon name={item.icon} size={19} />
+                  {badge && (
+                    <span className="nav-badge" aria-hidden="true">
+                      {badge}
+                    </span>
+                  )}
+                </span>
                 <span>{item.label}</span>
               </Link>
             </li>

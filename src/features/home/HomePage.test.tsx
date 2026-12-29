@@ -119,6 +119,11 @@ describe("HomePage", () => {
       expect(patchPreferencesMock).toHaveBeenCalledWith(11, { isVisible: true });
     });
 
+    // Travel vibe starts collapsed showing saved summary; expand to edit.
+    expect(screen.getByText("Airport coffee")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Share a cab" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Edit vibe" }));
+
     fireEvent.click(screen.getByRole("button", { name: "Share a cab" }));
     fireEvent.click(screen.getByRole("button", { name: "Save vibe" }));
     await waitFor(() => {
@@ -126,5 +131,6 @@ describe("HomePage", () => {
         intentions: ["AIRPORT_COFFEE", "SHARE_A_RIDE"],
       });
     });
+    expect(screen.queryByRole("button", { name: "Share a cab" })).toBeNull();
   });
 });

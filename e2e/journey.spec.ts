@@ -288,6 +288,12 @@ test("Iteration 2 Phase 1 journey: Home, Explore, anonymous PREVIEW, verify + in
       });
     }
 
+    if (path === "/api/v1/conversations/unread-summary") {
+      return reply(200, { unreadMessages: "0", incomingRequests: "0" });
+    }
+    if (path === "/api/v1/conversations") {
+      return reply(200, { items: [], hasMore: false, nextCursor: null });
+    }
     if (path === "/api/v1/auth/logout") {
       signedIn = false;
       return route.fulfill({ status: 204 });
@@ -311,8 +317,8 @@ test("Iteration 2 Phase 1 journey: Home, Explore, anonymous PREVIEW, verify + in
   ).toBeVisible();
   await expect(page.getByText("Start with your next flight")).toBeVisible();
 
-  // Primary nav has Home, Explore, My Trips, Profile (Chats omitted).
-  await expect(page.getByRole("navigation", { name: "App navigation" }).getByRole("link", { name: "Chats" })).toHaveCount(0);
+  // Primary nav includes Chats tab with zero unread badge initially.
+  await expect(page.getByRole("navigation", { name: "App navigation" }).getByRole("link", { name: "Chats" })).toHaveCount(1);
 
   // 2. Navigate to Explore -> anonymous PREVIEW count only (no personal info).
   await page.getByRole("link", { name: "Add a flight" }).first().click();
@@ -361,9 +367,9 @@ test("Iteration 2 Phase 1 journey: Home, Explore, anonymous PREVIEW, verify + in
   await page.getByRole("dialog").getByRole("button", { name: "See who's flying" }).click();
 
   // 4. FULL ranked discovery in server order, stale-cursor restart once, then Load more succeeds.
-  await expect(page.getByRole("heading", { name: "Who's on your flight?" })).toBeVisible();
-  await expect(page.getByText("Best matches first")).toBeVisible();
-  await expect(page.getByText("Connections aren't available yet.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "On your flight" })).toBeVisible();
+  await expect(page.getByText("2 travellers")).toBeVisible();
+  await expect(page.getByText("Best matches first")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "N, 24" })).toBeVisible();
   await expect(page.getByText("Also up for coffee")).toBeVisible();
   await expect(page.getByRole("img", { name: "Ticket details matched" }).first()).toBeVisible();
@@ -373,6 +379,7 @@ test("Iteration 2 Phase 1 journey: Home, Explore, anonymous PREVIEW, verify + in
   await expect(page.getByText(/List refreshed/i)).toBeVisible();
   await page.getByRole("button", { name: "Load more" }).click();
   await expect(page.getByRole("heading", { name: "R, 31" })).toBeVisible();
+  await expect(page.getByText("Best matches first")).toBeVisible();
 
   // Check short mobile viewport (320x464) overflow
   await page.setViewportSize({ width: 360, height: 780 });

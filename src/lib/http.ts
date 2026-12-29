@@ -11,6 +11,51 @@ export function clearAccessToken(): void {
   accessToken = undefined;
 }
 
+/**
+ * In-memory access token accessor for native WebSocket STOMP CONNECT.
+ * Never persisted to localStorage/sessionStorage.
+ */
+export function getAccessToken(): string | undefined {
+  return accessToken;
+}
+
+export function parseJwtExpiryMs(token: string | undefined): number | null {
+  if (!token) return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const padded = parts[1]
+      .replace(/-/g, "+")
+      .replace(/_/g, "/")
+      .padEnd(Math.ceil(parts[1].length / 4) * 4, "=");
+    const payload = JSON.parse(atob(padded)) as { exp?: unknown };
+    return typeof payload.exp === "number" && Number.isFinite(payload.exp)
+      ? payload.exp * 1000
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function parseRetryAfterSeconds(header: string | null): number | undefined {
+  if (!header) return undefined;
+  const trimmed = header.trim();
+  if (!trimmed) return undefined;
+  if (/^\d+$/.test(trimmed)) {
+    const seconds = Number(trimmed);
+    return Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined;
+  }
+  const timestamp = Date.parse(trimmed);
+  if (Number.isFinite(timestamp)) {
+    return Math.max(0, Math.ceil((timestamp - Date.now()) / 1000));
+  }
+  return undefined;
+}
+
+export async function ensureAccessToken(): Promise<string> {
+  return accessToken ?? (await refreshAccessToken());
+}
+
 export async function rawRequest<T>(
   path: string,
   options: RequestInit = {},
@@ -26,6 +71,7 @@ export async function rawRequest<T>(
       message?: unknown;
       code?: unknown;
       error?: unknown;
+      conversationId?: unknown;
     } | null;
     const message =
       typeof body?.message === "string"
@@ -37,14 +83,29 @@ export async function rawRequest<T>(
         : typeof body?.error === "string"
           ? body.error
           : undefined;
-    throw new ApiError(response.status, message, code);
+    const conversationId =
+      typeof body?.conversationId === "string" && body.conversationId.trim()
+        ? body.conversationId.trim()
+        : undefined;
+    const retryAfterSeconds = parseRetryAfterSeconds(
+      response.headers?.get("Retry-After") ?? null,
+    );
+    throw new ApiError(response.status, message, code, {
+      retryAfterSeconds,
+      conversationId,
+    });
   }
 
-  if (response.status === 204) {
+  if (response.status === 204 || response.status === 205) {
     return undefined as T;
   }
 
-  return (await response.json()) as T;
+  // Safely support empty 201 responses (e.g. POST /conversations/{id}/reports).
+  const text = await response.text();
+  if (!text.trim()) {
+    return undefined as T;
+  }
+  return JSON.parse(text) as T;
 }
 
 export async function csrfCookiePost<T>(authAction: string): Promise<T> {
@@ -90,7 +151,7 @@ export async function authenticatedRequest<T>(
   data?: unknown,
   signal?: AbortSignal,
 ): Promise<T> {
-  const tokenUsed = accessToken ?? (await refreshAccessToken());
+  const tokenUsed = await ensureAccessToken();
   const isFormData = typeof FormData !== "undefined" && data instanceof FormData;
 
   const send = (jwt: string) =>
@@ -123,7 +184,7 @@ export async function authenticatedRequest<T>(
     }
 
     try {
-      const nextToken = accessToken ?? (await refreshAccessToken());
+      const nextToken = await ensureAccessToken();
       return await send(nextToken);
     } catch (retryError) {
       if (isUnauthorized(retryError)) {

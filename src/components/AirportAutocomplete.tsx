@@ -17,6 +17,7 @@ import { Icon, type IconName } from "./Icon";
 
 export interface AirportAutocompleteProps {
   label: string;
+  hideLabel?: boolean;
   icon?: IconName;
   placeholder?: string;
   inputValue: string;
@@ -35,6 +36,7 @@ export interface AirportAutocompleteProps {
 
 export function AirportAutocomplete({
   label,
+  hideLabel = false,
   icon = "takeoff",
   placeholder,
   inputValue,
@@ -185,7 +187,10 @@ export function AirportAutocomplete({
 
   return (
     <div className="field autocomplete" ref={containerRef}>
-      <label className="field__label" htmlFor={inputId}>
+      <label
+        className={hideLabel ? "field__label sr-only" : "field__label"}
+        htmlFor={inputId}
+      >
         {label}
       </label>
 

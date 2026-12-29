@@ -34,6 +34,7 @@ import { queryKeys } from "@/lib/query-client";
 import { formatAirportDisplay } from "./airportSearch";
 import { discoverTravellers, searchFlights } from "./api";
 import { FlightResultsList } from "./FlightResultsList";
+import { formatShortFlightDate } from "./journey";
 import { TravellerResults } from "./TravellerResults";
 import { useAirports } from "./useAirports";
 import { useSavedTrips } from "./useSavedTrips";
@@ -166,6 +167,7 @@ export function TravelPage({
     useState<FlightIdentity | null>(null);
   const [showCodeshares, setShowCodeshares] = useState(false);
   const [resultsCollapsed, setResultsCollapsed] = useState(false);
+  const [searchFormCollapsed, setSearchFormCollapsed] = useState(false);
   const [verifyDialogOpen, setVerifyDialogOpen] = useState(false);
 
   const [discoveredTravellers, setDiscoveredTravellers] = useState<
@@ -195,6 +197,7 @@ export function TravelPage({
   const travellersHeadingRef = useRef<HTMLHeadingElement>(null);
   const shouldScrollToTravellersRef = useRef(false);
   const shouldFocusFlightListRef = useRef(false);
+  const shouldFocusSearchInputRef = useRef(false);
   const activeTravellerRequestKeyRef = useRef<string>("");
   const requestGenerationRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -445,6 +448,10 @@ export function TravelPage({
         ? result.flights
         : result.flights.filter((flight) => !flight.isCodeshare);
       setSelectedFlight(visible.length === 1 ? visible[0] : null);
+      setSearchFormCollapsed(result.flights.length > 0);
+    },
+    onError: () => {
+      setSearchFormCollapsed(false);
     },
   });
 
@@ -502,12 +509,19 @@ export function TravelPage({
     const prefersReducedMotion =
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    travellersSectionRef.current?.scrollIntoView?.({
-      behavior: prefersReducedMotion ? "auto" : "smooth",
-      block: "start",
-    });
+    if (!searchFormCollapsed) {
+      travellersSectionRef.current?.scrollIntoView?.({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    } else if (typeof window.scrollTo === "function") {
+      window.scrollTo({
+        top: 0,
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+      });
+    }
     travellersHeadingRef.current?.focus({ preventScroll: true });
-  }, []);
+  }, [searchFormCollapsed]);
 
   useEffect(() => {
     if (
@@ -532,6 +546,27 @@ export function TravelPage({
     selectedRadio?.focus();
   }, [resultsCollapsed]);
 
+  const focusFirstSearchInput = useCallback(() => {
+    const firstInput = searchFormRef.current?.querySelector<HTMLInputElement>(
+      "input:not([disabled])",
+    );
+    firstInput?.focus();
+    searchFormRef.current?.scrollIntoView?.({
+      behavior:
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+      block: "nearest",
+    });
+  }, []);
+
+  useEffect(() => {
+    if (searchFormCollapsed || !shouldFocusSearchInputRef.current) return;
+    shouldFocusSearchInputRef.current = false;
+    focusFirstSearchInput();
+  }, [focusFirstSearchInput, searchFormCollapsed]);
+
   // Deep link from Home or My Trips loads discovery directly without repeating a flight search.
   useEffect(() => {
     const identity = parseDeepLinkIdentity(searchParams);
@@ -551,6 +586,8 @@ export function TravelPage({
       departureDate: identity.departureDate,
     });
     setFlightNumberTouched(false);
+    setResultsCollapsed(true);
+    setSearchFormCollapsed(true);
     void executeDiscovery(identity);
     // Keep URL search params intact so reload/back preserves the direct link!
   }, [executeDiscovery, searchParams]);
@@ -579,6 +616,7 @@ export function TravelPage({
     setSelectedFlight(null);
     setShowCodeshares(false);
     setResultsCollapsed(false);
+    setSearchFormCollapsed(false);
     flightsMutation.reset();
     clearTravellerResults();
   }
@@ -683,18 +721,12 @@ export function TravelPage({
   }
 
   function handleEditSearch() {
-    const firstInput = searchFormRef.current?.querySelector<HTMLInputElement>(
-      "input:not([disabled])",
-    );
-    firstInput?.focus();
-    searchFormRef.current?.scrollIntoView?.({
-      behavior:
-        typeof window.matchMedia === "function" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "auto"
-          : "smooth",
-      block: "nearest",
-    });
+    if (!searchFormCollapsed) {
+      focusFirstSearchInput();
+      return;
+    }
+    shouldFocusSearchInputRef.current = true;
+    setSearchFormCollapsed(false);
   }
 
   function handleExploreReset() {
@@ -722,6 +754,7 @@ export function TravelPage({
     const key = buildFlightIdentityKey(identity);
     deepLinkHandledRef.current = key;
     setResultsCollapsed(true);
+    setSearchFormCollapsed(true);
     setSearchParams(
       {
         flightNumber: identity.flightNumber,
@@ -752,9 +785,6 @@ export function TravelPage({
     }
   }
 
-  const selectedDateOption = dateOptions.find(
-    (option) => option.value === form.departureDate,
-  );
   const routePreview =
     form.mode === "route"
       ? `${form.originAirport || "ORG"} → ${form.destinationAirport || "DST"}`
@@ -796,21 +826,87 @@ export function TravelPage({
     </div>
   );
 
+  const summaryDate = activeFlightIdentity
+    ? formatShortFlightDate(activeFlightIdentity.departureDate)
+    : formatShortFlightDate(form.departureDate);
+  const summaryLogoCode = activeFlightIdentity
+    ? activeFlightIdentity.flightNumber
+    : form.mode === "flight" && parsedFlightNumber
+      ? parsedFlightNumber.airlineCode
+      : null;
+
   return (
     <section className="page-section page-section--tight">
       <div className="container">
-        <header className="travel-hero">
-          <span className="eyebrow">Explore</span>
-          <h1 className="travel-hero__title">
-            Welcome aboard{name ? `, ${name}` : ""}
-          </h1>
-          <p className="section-subtitle" style={{ maxWidth: "56ch" }}>
-            Search by route or flight number, select your flight, and see
-            who&apos;s flying.
-          </p>
-        </header>
+        {!searchFormCollapsed && (
+          <header className="travel-hero">
+            <h1 className="travel-hero__title">
+              Welcome aboard{name ? `, ${name}` : ""}
+            </h1>
+          </header>
+        )}
 
-        <Card paddedLarge>
+        {searchFormCollapsed ? (
+          <>
+            <h1 className="sr-only">Explore flights</h1>
+            <div className="search-summary-bar" role="region" aria-label="Active flight search">
+            <div className="search-summary-bar__info">
+              <div className="search-summary-bar__main">
+                {summaryLogoCode && (
+                  <AirlineLogo flightNumberOrCode={summaryLogoCode} size={20} />
+                )}
+                <span className="mono search-summary-bar__text">
+                  {activeFlightIdentity ? (
+                    <>
+                      {activeFlightIdentity.flightNumber} ·{" "}
+                      <span className="search-summary-bar__nowrap">
+                        {activeFlightIdentity.originAirport} →{" "}
+                        {activeFlightIdentity.destinationAirport}
+                      </span>{" "}
+                      ·{" "}
+                      <span className="search-summary-bar__nowrap">
+                        {summaryDate}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="search-summary-bar__nowrap">
+                        {routePreview}
+                      </span>{" "}
+                      ·{" "}
+                      <span className="search-summary-bar__nowrap">
+                        {summaryDate}
+                      </span>
+                    </>
+                  )}
+                </span>
+              </div>
+            </div>
+            <div className="search-summary-bar__actions">
+              {flightsMutation.data && resultsCollapsed && activeFlightIdentity && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleChangeFlight}
+                >
+                  Change flight
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                aria-expanded={false}
+                onClick={handleEditSearch}
+              >
+                Edit search
+              </Button>
+            </div>
+          </div>
+          </>
+        ) : (
+          <Card paddedLarge className="explore-console-card">
           <form
             ref={searchFormRef}
             className="route-console"
@@ -841,51 +937,59 @@ export function TravelPage({
 
             {form.mode === "route" ? (
               <div className="explore-grid-route">
-                <AirportAutocomplete
-                  label="Origin airport"
-                  icon="takeoff"
-                  placeholder="City, airport or IATA"
-                  inputValue={originQuery}
-                  selectedAirport={originAirport}
-                  airports={airports}
-                  isLoading={airportsQuery.isPending}
-                  isError={airportsQuery.isError}
-                  onRetry={() => void airportsQuery.refetch()}
-                  excludeIataCode={destinationAirport?.iataCode}
-                  disabled={flightsMutation.isPending}
-                  required
-                  onInputChange={setOriginQuery}
-                  onSelect={handleSelectOrigin}
-                  onClearSelection={handleClearOrigin}
-                />
+                <div className="explore-route-pair">
+                  <div className="explore-route-pair__origin">
+                    <AirportAutocomplete
+                      label="Origin airport"
+                      hideLabel
+                      icon="takeoff"
+                      placeholder="Flying from"
+                      inputValue={originQuery}
+                      selectedAirport={originAirport}
+                      airports={airports}
+                      isLoading={airportsQuery.isPending}
+                      isError={airportsQuery.isError}
+                      onRetry={() => void airportsQuery.refetch()}
+                      excludeIataCode={destinationAirport?.iataCode}
+                      disabled={flightsMutation.isPending}
+                      required
+                      onInputChange={setOriginQuery}
+                      onSelect={handleSelectOrigin}
+                      onClearSelection={handleClearOrigin}
+                    />
+                  </div>
 
-                <button
-                  type="button"
-                  className="icon-btn swap-btn"
-                  aria-label="Swap airports"
-                  onClick={swapAirports}
-                  disabled={flightsMutation.isPending}
-                >
-                  <Icon name="swap" size={17} />
-                </button>
+                  <button
+                    type="button"
+                    className="icon-btn swap-btn"
+                    aria-label="Swap airports"
+                    onClick={swapAirports}
+                    disabled={flightsMutation.isPending}
+                  >
+                    <Icon name="swap" size={17} />
+                  </button>
 
-                <AirportAutocomplete
-                  label="Destination airport"
-                  icon="landing"
-                  placeholder="City, airport or IATA"
-                  inputValue={destinationQuery}
-                  selectedAirport={destinationAirport}
-                  airports={airports}
-                  isLoading={airportsQuery.isPending}
-                  isError={airportsQuery.isError}
-                  onRetry={() => void airportsQuery.refetch()}
-                  excludeIataCode={originAirport?.iataCode}
-                  disabled={flightsMutation.isPending}
-                  required
-                  onInputChange={setDestinationQuery}
-                  onSelect={handleSelectDestination}
-                  onClearSelection={handleClearDestination}
-                />
+                  <div className="explore-route-pair__destination">
+                    <AirportAutocomplete
+                      label="Destination airport"
+                      hideLabel
+                      icon="landing"
+                      placeholder="Flying to"
+                      inputValue={destinationQuery}
+                      selectedAirport={destinationAirport}
+                      airports={airports}
+                      isLoading={airportsQuery.isPending}
+                      isError={airportsQuery.isError}
+                      onRetry={() => void airportsQuery.refetch()}
+                      excludeIataCode={originAirport?.iataCode}
+                      disabled={flightsMutation.isPending}
+                      required
+                      onInputChange={setDestinationQuery}
+                      onSelect={handleSelectDestination}
+                      onClearSelection={handleClearDestination}
+                    />
+                  </div>
+                </div>
 
                 {departureDateSelector}
               </div>
@@ -899,11 +1003,6 @@ export function TravelPage({
                   onChange={(e) => updateField("flightNumber", e.target.value)}
                   onBlur={() => setFlightNumberTouched(true)}
                   placeholder="AI 9533"
-                  hint={
-                    showFlightNumberError
-                      ? undefined
-                      : "Airline code and number, e.g. AI 9533 or 6E 930."
-                  }
                   error={
                     showFlightNumberError
                       ? "Enter airline code and flight number, e.g. AI 9533."
@@ -924,16 +1023,6 @@ export function TravelPage({
             {sameAirport && <Problem message="Choose two different airports." />}
 
             <div className="route-console__footer">
-              <div className="route-indicator" aria-hidden="true">
-                <Icon name="plane" size={15} />
-                <span>{routePreview}</span>
-                {form.departureDate && (
-                  <span style={{ color: "var(--ink-muted)" }}>
-                    · {selectedDateOption ? selectedDateOption.shortLabel : form.departureDate}
-                  </span>
-                )}
-              </div>
-
               <Button
                 type="submit"
                 variant={allFlights.length > 0 ? "secondary" : "primary"}
@@ -949,6 +1038,7 @@ export function TravelPage({
             </div>
           </form>
         </Card>
+        )}
 
         {flightsMutation.error && (
           <div className="results-section stack-sm">
@@ -995,46 +1085,7 @@ export function TravelPage({
         )}
 
         {flightsMutation.data && !flightsMutation.isPending && (
-          resultsCollapsed && activeFlightIdentity ? (
-            <section className="results-section" aria-label="Selected flight">
-              <div className="selected-flight-summary">
-                <div className="selected-flight-summary__info">
-                  <span className="eyebrow">Selected flight</span>
-                  <div className="selected-flight-summary__main">
-                    <AirlineLogo
-                      flightNumberOrCode={activeFlightIdentity.flightNumber}
-                      size={24}
-                    />
-                    <span className="mono selected-flight-summary__route">
-                      {activeFlightIdentity.originAirport} →{" "}
-                      {activeFlightIdentity.destinationAirport}
-                    </span>
-                    <span className="pill mono">
-                      {activeFlightIdentity.flightNumber}
-                    </span>
-                  </div>
-                  <p className="flight-header-meta mono">
-                    {[
-                      selectedFlight?.airlineName,
-                      selectedFlight?.departureTimeLabel,
-                      activeFlightIdentity.departureDate,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                </div>
-
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleChangeFlight}
-                >
-                  Change flight
-                </Button>
-              </div>
-            </section>
-          ) : (
+          resultsCollapsed && activeFlightIdentity ? null : (
             <section
               ref={flightResultsRef}
               className="results-section"
@@ -1233,6 +1284,7 @@ export function TravelPage({
               }
             }}
             onExploreClick={handleExploreReset}
+            hideFlightSummaryRow={searchFormCollapsed}
           />
         )}
       </div>

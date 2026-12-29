@@ -30,6 +30,15 @@ export const queryKeys = {
       flight.departureDate,
       scope,
     ] as const,
+  chatRoot: (userId: string) => ["chat", userId] as const,
+  chatUnread: (userId: string) => ["chat", userId, "unread"] as const,
+  chatInbox: (userId: string, filter: "OPEN" | "INCOMING" | "OUTGOING" | "ACTIVE" | "HISTORY") =>
+    ["chat", userId, "inbox", filter] as const,
+  chatConversation: (userId: string, conversationId: string) =>
+    ["chat", userId, "conversation", conversationId] as const,
+  chatMessages: (userId: string, conversationId: string) =>
+    ["chat", userId, "messages", conversationId] as const,
+  chatBlocks: (userId: string) => ["chat", userId, "blocks"] as const,
 };
 
 export const queryClient = new QueryClient({

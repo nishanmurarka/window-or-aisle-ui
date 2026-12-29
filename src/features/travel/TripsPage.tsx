@@ -31,7 +31,6 @@ export function TripsPage({ userId }: { userId: string }) {
       <div className="container stack-md">
         <header className="home-greeting">
           <div className="home-greeting__copy">
-            <span className="eyebrow">Itineraries</span>
             <h1 className="travel-hero__title">My Trips</h1>
           </div>
 

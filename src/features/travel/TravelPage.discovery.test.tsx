@@ -103,11 +103,13 @@ describe("TravelPage ranked discovery and stale-cursor recovery", () => {
 
     renderDeepLink(deepLink);
 
-    expect(await screen.findByRole("heading", { name: "Who's on your flight?" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "On your flight" })).toBeTruthy();
     expect(screen.getByText("Best matches first")).toBeTruthy();
-    expect(screen.getByText(/Connections aren't available yet\./)).toBeTruthy();
-    expect(screen.getByText("3 people on your flight")).toBeTruthy();
+    expect(screen.getByText("3 travellers")).toBeTruthy();
+    expect(screen.getAllByText(/25 Dec/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText(/2099-12-25/)).toBeNull();
     expect(screen.getByText("Also up for coffee")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Show details" }));
     expect(screen.getByText("Music")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Connect/i })).toBeNull();
 
@@ -271,12 +273,18 @@ describe("TravelPage ranked discovery and stale-cursor recovery", () => {
     fireEvent.click(screen.getByRole("button", { name: "See who's flying" }));
 
     expect(await screen.findByRole("button", { name: "Change flight" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Edit search" })).toBeTruthy();
+    expect(screen.queryByLabelText("Flight number")).toBeNull();
     expect(screen.queryByRole("radiogroup", { name: "Select your flight" })).toBeNull();
     expect(await screen.findByText("1 person is visible on this flight.")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Change flight" }));
     expect(screen.getByRole("radiogroup", { name: "Select your flight" })).toBeTruthy();
     expect(searchFlightsMock).toHaveBeenCalledTimes(1);
+
+    // Expanding the collapsed search form preserves the entered flight number.
+    fireEvent.click(screen.getByRole("button", { name: "Edit search" }));
+    expect((screen.getByLabelText("Flight number") as HTMLInputElement).value).toBe("6E 930");
     view.unmount();
 
     // Empty flight search renders contextual heading and Edit search action.
@@ -342,6 +350,7 @@ describe("TravelPage ranked discovery and stale-cursor recovery", () => {
 
     renderDeepLink(deepLink);
     expect(await screen.findByRole("heading", { name: "F, 28" })).toBeTruthy();
+    expect(screen.queryByText("Best matches first")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
     expect(await screen.findByRole("heading", { name: "S, 27" })).toBeTruthy();

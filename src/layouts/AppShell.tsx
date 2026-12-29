@@ -8,6 +8,7 @@ interface AppShellProps {
   authPending?: boolean;
   isAuthenticated: boolean;
   hasCompletedProfile: boolean;
+  chatBadge?: string | null;
   loginUrl: string;
   onSignOut: () => void;
   signingOut: boolean;
@@ -19,6 +20,7 @@ export function AppShell({
   authPending = false,
   isAuthenticated,
   hasCompletedProfile,
+  chatBadge,
   loginUrl,
   onSignOut,
   signingOut,
@@ -34,6 +36,7 @@ export function AppShell({
         authPending={authPending}
         isAuthenticated={isAuthenticated}
         hasCompletedProfile={hasCompletedProfile}
+        chatBadge={chatBadge}
         loginUrl={loginUrl}
         onSignOut={onSignOut}
         signingOut={signingOut}
@@ -47,7 +50,7 @@ export function AppShell({
         {children}
       </main>
       <Footer showSectionLinks={!authPending && !isAuthenticated} />
-      {hasCompletedProfile && <MobileBottomNav />}
+      {hasCompletedProfile && <MobileBottomNav chatBadge={chatBadge} />}
     </div>
   );
 }
