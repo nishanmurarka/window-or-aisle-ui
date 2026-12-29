@@ -105,7 +105,6 @@ describe("TravelPage ranked discovery and stale-cursor recovery", () => {
 
     expect(await screen.findByRole("heading", { name: "Who's on your flight?" })).toBeTruthy();
     expect(screen.getByText("Best matches first")).toBeTruthy();
-    expect(screen.getByText(/Connections aren't available yet\./)).toBeTruthy();
     expect(screen.getByText("3 people on your flight")).toBeTruthy();
     expect(screen.getByText("Also up for coffee")).toBeTruthy();
     expect(screen.getByText("Music")).toBeTruthy();

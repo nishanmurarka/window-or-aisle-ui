@@ -57,9 +57,10 @@ describe("TravellerCard", () => {
     expect(screen.getByRole("heading", { name: "N, 24" })).toBeTruthy();
     expect(container.textContent).not.toContain("Neha");
     expect(container.textContent).not.toContain("Sharma");
-    const img = screen.getByRole("img", { name: "Profile photo for N, 24" });
-    expect(img.getAttribute("src")).toBe("https://example.com/avatar.jpg");
-    expect(screen.getByText("Engineer")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Profile photo for N, 24" }).getAttribute("src")).toBe(
+      "https://example.com/avatar.jpg",
+    );
+    expect(screen.getByText("Engineer · Female")).toBeTruthy();
     expect(screen.getByText("Also up for coffee")).toBeTruthy();
     expect(container.querySelector(".traveller-chip")).toBeNull();
     const details = container.querySelector("details")!;

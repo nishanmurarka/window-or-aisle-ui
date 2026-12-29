@@ -121,9 +121,6 @@ export function ProfilePage({
     <section className="page-section page-section--tight">
       <div className="container">
         <div className="travel-hero">
-          <span className="eyebrow">
-            {isEdit ? "Account · Profile" : "Step 1 of 1 · Profile"}
-          </span>
           <h1 className="travel-hero__title">
             {isEdit ? "Your profile" : "Complete your profile"}
           </h1>

@@ -55,7 +55,6 @@ export function HomePage({
       <div className="container stack-md">
         <header className="home-greeting">
           <div className="home-greeting__copy">
-            <span className="eyebrow">Home</span>
             <h1 className="travel-hero__title">
               {firstName ? `Welcome back, ${firstName}` : "Your journeys"}
             </h1>

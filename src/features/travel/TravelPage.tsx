@@ -800,7 +800,6 @@ export function TravelPage({
     <section className="page-section page-section--tight">
       <div className="container">
         <header className="travel-hero">
-          <span className="eyebrow">Explore</span>
           <h1 className="travel-hero__title">
             Welcome aboard{name ? `, ${name}` : ""}
           </h1>

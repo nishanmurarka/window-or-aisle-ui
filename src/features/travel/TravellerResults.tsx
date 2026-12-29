@@ -1,13 +1,19 @@
 import { useState, type RefObject } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import type {
   FlightIdentity,
+  RelationshipStatus,
   SavedTripRecord,
+  Traveller,
   TravellerView,
   ViewerAccess,
 } from "@/types/travel";
 import { AirlineLogo, Button, EmptyState, Icon, Problem } from "@/components";
-import { TravellerCard } from "./TravellerCard";
+import { resolveExistingConversationId } from "@/features/chat/api";
+import { IntroDialog } from "@/features/chat/ChatDialogs";
+import { useOptionalChat } from "@/features/chat/ChatProvider";
+import type { ChatFolder } from "@/features/chat/types";
+import { TravellerCard, type TravellerChatAction } from "./TravellerCard";
 import { TravellerPreviewCard } from "./TravellerPreviewCard";
 import { TravelIntentionsEditor } from "./TravelIntentionsEditor";
 import { TripVerificationBanner } from "./TripVerificationBanner";
@@ -32,6 +38,19 @@ interface TravellerResultsProps {
   onExploreClick?: () => void;
 }
 
+function getPeerLabel(traveller: Traveller): string {
+  const firstWord = (traveller.name ?? "").trim().split(/\s+/).find(Boolean);
+  const initial = firstWord ? firstWord[0].toUpperCase() : "T";
+  return typeof traveller.age === "number" ? `${initial}, ${traveller.age}` : initial;
+}
+
+function folderForStatus(status: RelationshipStatus): ChatFolder | null {
+  if (status === "OUTGOING_PENDING") return "OUTGOING";
+  if (status === "INCOMING_PENDING") return "INCOMING";
+  if (status === "ACTIVE") return "ACTIVE";
+  return null;
+}
+
 export function TravellerResults({
   sectionRef,
   headingRef,
@@ -50,7 +69,11 @@ export function TravellerResults({
   onPreferencesSaved,
   onExploreClick,
 }: TravellerResultsProps) {
+  const navigate = useNavigate();
+  const chat = useOptionalChat();
   const [editingVibe, setEditingVibe] = useState(false);
+  const [introTarget, setIntroTarget] = useState<Traveller | null>(null);
+  const [openingUserId, setOpeningUserId] = useState<string | null>(null);
 
   const effectiveAccess: ViewerAccess =
     viewerAccess === "FULL" || viewerAccess === "CLOSED"
@@ -75,6 +98,74 @@ export function TravellerResults({
       flight &&
       trip.discoveryOpen !== false,
   );
+  const canShowChatActions = Boolean(
+    effectiveAccess === "FULL" &&
+      trip?.flightId != null &&
+      flight &&
+      !chat?.chatDisabled,
+  );
+
+  async function handleOpenExisting(traveller: Traveller, status: RelationshipStatus) {
+    const folder = folderForStatus(status);
+    if (!folder || trip?.flightId == null) return;
+    setOpeningUserId(traveller.userId);
+    try {
+      const id = await resolveExistingConversationId(
+        folder,
+        String(trip.flightId),
+        traveller.userId,
+      );
+      if (id) {
+        navigate(`/chats/${id}`);
+      } else {
+        navigate(`/chats?filter=${folder}`);
+      }
+    } catch {
+      navigate(`/chats?filter=${folder}`);
+    } finally {
+      setOpeningUserId(null);
+    }
+  }
+
+  function buildChatAction(traveller: Traveller): TravellerChatAction | undefined {
+    if (!canShowChatActions) return undefined;
+    const status: RelationshipStatus = traveller.relationshipStatus ?? "NONE";
+    switch (status) {
+      case "NONE":
+        return {
+          label: "Say hello",
+          variant: "secondary",
+          onClick: () => setIntroTarget(traveller),
+        };
+      case "OUTGOING_PENDING":
+        return {
+          label: "Awaiting reply",
+          variant: "ghost",
+          loading: openingUserId === traveller.userId,
+          onClick: () => void handleOpenExisting(traveller, status),
+        };
+      case "INCOMING_PENDING":
+        return {
+          label: "Reply",
+          variant: "primary",
+          loading: openingUserId === traveller.userId,
+          onClick: () => void handleOpenExisting(traveller, status),
+        };
+      case "ACTIVE":
+        return {
+          label: "Open chat",
+          variant: "secondary",
+          loading: openingUserId === traveller.userId,
+          onClick: () => void handleOpenExisting(traveller, status),
+        };
+      case "UNAVAILABLE":
+        return {
+          label: "Unavailable",
+          variant: "ghost",
+          disabled: true,
+        };
+    }
+  }
 
   return (
     <section ref={sectionRef} className="results-section" aria-live="polite">
@@ -241,14 +332,10 @@ export function TravellerResults({
                 key={traveller.userId}
                 traveller={traveller}
                 index={index}
+                chatAction={buildChatAction(traveller)}
               />
             ))}
           </div>
-
-          <p className="results-footnote">
-            Connections aren&apos;t available yet. Counts cover eligible visible
-            accounts only, excluding you.
-          </p>
 
           {loadMoreError && (
             <Problem
@@ -270,6 +357,27 @@ export function TravellerResults({
             </div>
           )}
         </>
+      )}
+
+      {introTarget && trip && flight && (
+        <IntroDialog
+          open={Boolean(introTarget)}
+          flightId={String(trip.flightId)}
+          flightNumber={flight.flightNumber}
+          recipientUserId={introTarget.userId}
+          recipientLabel={getPeerLabel(introTarget)}
+          onClose={() => setIntroTarget(null)}
+          onOpenExisting={(id) => {
+            setIntroTarget(null);
+            navigate(`/chats/${id}`);
+          }}
+          onSent={(conversation, message) => {
+            setIntroTarget(null);
+            chat?.mergeConfirmedSent(conversation, message);
+            chat?.reconcileNow("intro-sent");
+            navigate(`/chats/${conversation.id}`);
+          }}
+        />
       )}
     </section>
   );

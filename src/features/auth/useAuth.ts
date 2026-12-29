@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { chatSocketManager } from "@/features/chat/chatSocketManager";
 import { SESSION_EXPIRED_EVENT } from "@/lib/http";
 import { queryKeys } from "@/lib/query-client";
 import { fetchCurrentUser, logoutSession } from "./api";
@@ -15,10 +16,13 @@ export function useAuth() {
     retry: false,
   });
 
-  // Clear private trip and discovery caches whenever the authenticated account switches or signs out.
+  // Clear private trip, discovery, and chat caches and disconnect sockets whenever account changes.
   useEffect(() => {
     const nextUserId = userQuery.data?.id ?? null;
     if (lastUserIdRef.current && lastUserIdRef.current !== nextUserId) {
+      chatSocketManager.stop();
+      void queryClient.cancelQueries({ queryKey: queryKeys.chatRoot(lastUserIdRef.current) });
+      queryClient.removeQueries({ queryKey: queryKeys.chatRoot(lastUserIdRef.current) });
       queryClient.removeQueries({ queryKey: queryKeys.myTrips(lastUserIdRef.current) });
       queryClient.removeQueries({
         queryKey: queryKeys.travellersRoot(lastUserIdRef.current),
@@ -32,6 +36,7 @@ export function useAuth() {
 
   useEffect(() => {
     const handleExpired = () => {
+      chatSocketManager.stop();
       queryClient.clear();
       queryClient.setQueryData(queryKeys.currentUser, null);
     };
@@ -40,8 +45,12 @@ export function useAuth() {
   }, [queryClient]);
 
   const logoutMutation = useMutation({
-    mutationFn: logoutSession,
+    mutationFn: async () => {
+      chatSocketManager.stop();
+      await logoutSession();
+    },
     onSuccess: () => {
+      chatSocketManager.stop();
       queryClient.clear();
       queryClient.setQueryData(queryKeys.currentUser, null);
     },

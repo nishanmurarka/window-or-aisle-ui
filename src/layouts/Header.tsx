@@ -7,6 +7,7 @@ interface HeaderProps {
   authPending?: boolean;
   isAuthenticated: boolean;
   hasCompletedProfile: boolean;
+  chatBadge?: string | null;
   loginUrl: string;
   onSignOut: () => void;
   signingOut: boolean;
@@ -23,6 +24,7 @@ export function Header({
   authPending = false,
   isAuthenticated,
   hasCompletedProfile,
+  chatBadge,
   loginUrl,
   onSignOut,
   signingOut,
@@ -90,6 +92,7 @@ export function Header({
           <nav className="site-nav" aria-label="Primary">
             {DESKTOP_PRIMARY_NAV.map((item) => {
               const active = item.match(pathname);
+              const badge = item.to === "/chats" ? chatBadge : null;
               return (
                 <Link
                   key={item.to}
@@ -100,8 +103,14 @@ export function Header({
                       : "site-nav__link"
                   }
                   aria-current={active ? "page" : undefined}
+                  aria-label={badge ? `${item.label}, ${badge} unread` : undefined}
                 >
-                  {item.label}
+                  <span>{item.label}</span>
+                  {badge && (
+                    <span className="nav-badge nav-badge--inline" aria-hidden="true">
+                      {badge}
+                    </span>
+                  )}
                 </Link>
               );
             })}

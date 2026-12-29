@@ -3,4 +3,5 @@ export const apiOrigin = new URL(
 ).origin;
 
 export const apiBaseUrl = `${apiOrigin}/api/v1`;
+export const wsChatUrl = `${apiOrigin.replace(/^http/i, "ws")}/api/v1/ws`;
 export const googleLoginUrl = `${apiOrigin}/oauth2/authorization/google`;

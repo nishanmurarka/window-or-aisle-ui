@@ -27,12 +27,22 @@ function getSafePhotoUrl(pictureUrl: string | null | undefined): string | null {
   return null;
 }
 
+export interface TravellerChatAction {
+  label: string;
+  disabled?: boolean;
+  loading?: boolean;
+  variant?: "primary" | "secondary" | "ghost";
+  onClick?: () => void;
+}
+
 export function TravellerCard({
   traveller,
   index,
+  chatAction,
 }: {
   traveller: Traveller;
   index: number;
+  chatAction?: TravellerChatAction;
 }) {
   const tone = AVATAR_TONES[index % AVATAR_TONES.length];
   const photoUrl = getSafePhotoUrl(traveller.pictureUrl);
@@ -45,6 +55,8 @@ export function TravellerCard({
       ? `${initial}, ${traveller.age}`
       : initial;
   const profession = traveller.profession?.trim() || null;
+  const gender = traveller.gender?.trim() || null;
+  const subtitle = [profession, gender].filter(Boolean).join(" · ") || null;
 
   const intentions = normalizeIntentions(traveller.intentions);
   const sharedIntentions = normalizeIntentions(traveller.sharedIntentions);
@@ -115,8 +127,8 @@ export function TravellerCard({
             </span>
           </div>
 
-          {profession && (
-            <p className="traveller-row__profession">{profession}</p>
+          {subtitle && (
+            <p className="traveller-row__profession">{subtitle}</p>
           )}
 
           {primaryShared && (
@@ -148,6 +160,19 @@ export function TravellerCard({
           )}
         </div>
       </div>
+
+      {chatAction && (
+        <div className="traveller-row__action">
+          <button
+            type="button"
+            className={`btn btn--${chatAction.variant ?? "secondary"} btn--sm`}
+            disabled={chatAction.disabled || chatAction.loading}
+            onClick={chatAction.onClick}
+          >
+            {chatAction.loading ? "Opening…" : chatAction.label}
+          </button>
+        </div>
+      )}
 
       {hasMoreDetails && (
         <details className="traveller-row__details">

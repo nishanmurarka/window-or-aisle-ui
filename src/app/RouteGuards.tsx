@@ -39,7 +39,7 @@ export function TripsRoute({ user }: { user: CurrentUser | null }) {
 export function ChatsRoute({ user }: { user: CurrentUser | null }) {
   if (!user) return <Navigate replace to="/" />;
   if (!user.profileCompleted) return <Navigate replace to="/complete-profile" />;
-  return <ChatsPage />;
+  return <ChatsPage userId={user.id} />;
 }
 
 export function ProfileEditRoute({

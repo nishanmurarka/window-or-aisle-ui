@@ -117,6 +117,13 @@ export interface SavedTripRecord {
   lastMismatchedFields?: string[];
 }
 
+export type RelationshipStatus =
+  | "NONE"
+  | "OUTGOING_PENDING"
+  | "INCOMING_PENDING"
+  | "ACTIVE"
+  | "UNAVAILABLE";
+
 export interface Traveller {
   userId: string;
   name: string;
@@ -129,6 +136,7 @@ export interface Traveller {
   intentions?: TravelIntention[];
   sharedIntentions?: TravelIntention[];
   sharedInterests?: string[];
+  relationshipStatus?: RelationshipStatus;
 }
 
 export interface LimitedTraveller {
